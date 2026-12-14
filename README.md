@@ -118,3 +118,5 @@ You can initialize your Supabase PostgreSQL database in either of two ways:
    ```
 
 See [docs/database-architecture.md](docs/database-architecture.md) for detailed connection pooling, schema design, and migration notes.
+
+ORM and JWT testing finished 
