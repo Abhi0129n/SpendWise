@@ -1,27 +1,31 @@
 """Main entry point for the SpendWise FastAPI backend."""
 
-import os
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-load_dotenv()
+from app.core.config import settings
+from app.routes.auth import router as auth_router
 
 app = FastAPI(
-    title=os.getenv("APP_NAME", "SpendWise API"),
+    title=settings.APP_NAME,
     description="Backend API for SpendWise – Intelligent Expense Tracker.",
     version="0.1.0",
 )
 
-cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+default_dev_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+allowed_origins = list(
+    dict.fromkeys([*settings.cors_origins_list, *default_dev_origins])
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in cors_origins if origin.strip()],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
 
 
 @app.get("/", tags=["Health"])

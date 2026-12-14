@@ -3,15 +3,18 @@
 import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from app.core.config import settings
+from app.core.config import normalize_database_url, settings
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL") or settings.sqlalchemy_database_url
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+raw_database_url = os.getenv("DATABASE_URL")
+DATABASE_URL = (
+    normalize_database_url(raw_database_url)
+    if raw_database_url
+    else settings.sqlalchemy_database_url
+)
 
 # pool_pre_ping=True verifies connection health before checkout so idle
 # cloud connections on Supabase are recycled cleanly.
@@ -20,7 +23,10 @@ engine = create_engine(
     pool_pre_ping=True,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
+
+
+class Base(DeclarativeBase):
+    """Base class for all SQLAlchemy ORM models."""
 
 
 def get_db():

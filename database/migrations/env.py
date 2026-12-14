@@ -19,11 +19,11 @@ if str(BACKEND_DIR) not in sys.path:
 load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(REPO_ROOT / ".env")
 
-from app.core.config import settings  # noqa: E402
+from app.core.config import normalize_database_url, settings  # noqa: E402
 from app.database import Base  # noqa: E402
 
-# Import SQLAlchemy ORM models here once defined so autogenerate detects them:
-# from app import models  # noqa: F401
+# Import SQLAlchemy ORM models here so Alembic autogenerate detects them:
+from app import models  # noqa: F401
 
 config = context.config
 
@@ -35,10 +35,8 @@ target_metadata = Base.metadata
 
 def get_database_url() -> str:
     """Resolve the PostgreSQL DATABASE_URL from environment or application settings."""
-    url = os.getenv("DATABASE_URL") or settings.sqlalchemy_database_url
-    if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
-    return url
+    url = os.getenv("DATABASE_URL")
+    return normalize_database_url(url) if url else settings.sqlalchemy_database_url
 
 
 def run_migrations_offline() -> None:
