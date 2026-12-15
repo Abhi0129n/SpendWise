@@ -43,6 +43,7 @@ class Category(Base):
             "type",
             unique=True,
             postgresql_where=text("user_id IS NOT NULL"),
+            sqlite_where=text("user_id IS NOT NULL"),
         ),
         Index(
             "uq_categories_default_name_type",
@@ -50,6 +51,7 @@ class Category(Base):
             "type",
             unique=True,
             postgresql_where=text("user_id IS NULL"),
+            sqlite_where=text("user_id IS NULL"),
         ),
     )
 
