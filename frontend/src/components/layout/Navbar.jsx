@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import InstallAppButton from "../common/InstallAppButton";
 
 const ROUTE_TITLES = {
   "/dashboard": "Dashboard",
@@ -38,6 +39,7 @@ export default function Navbar({ onOpenSidebar }) {
       </div>
 
       <div className="flex items-center gap-3">
+        <InstallAppButton variant="header" className="lg:hidden" />
         <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
           {user?.currency || "INR"}
         </span>

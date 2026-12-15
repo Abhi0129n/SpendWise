@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import OfflineBanner from "./components/common/OfflineBanner";
 import AppLayout from "./components/layout/AppLayout";
 import { GuestRoute, ProtectedRoute } from "./hooks/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <OfflineBanner />
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
 

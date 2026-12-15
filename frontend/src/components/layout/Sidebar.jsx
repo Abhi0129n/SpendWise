@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import InstallAppButton from "../common/InstallAppButton";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -78,7 +79,8 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
       </div>
 
-      <div className="border-t border-slate-200 pt-4">
+      <div className="space-y-2 border-t border-slate-200 pt-4">
+        <InstallAppButton variant="sidebar" onInstalled={onClose} />
         <button
           type="button"
           onClick={handleLogout}
