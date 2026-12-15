@@ -140,3 +140,16 @@ You can initialize your Supabase PostgreSQL database in either of two ways:
 See [docs/database-architecture.md](docs/database-architecture.md) for detailed connection pooling, schema design, and migration notes.
 
 ORM and JWT testing finished 
+
+
+
+
+15th dec 2026 
+
+-45% of the overall project, and 100% of the full-stack finance MVP).
+
+-Abhi Backend & Data Foundation (Phases 1–3): You set up the Supabase PostgreSQL schema, SQLAlchemy 2.0 ORM models, JWT authentication, and all core REST APIs (default/custom Categories, Transactions CRUD + search/filters, Budgets, and Dashboard aggregations), verified with 14 passing pytest tests.
+
+-Tamil Frontend & Integration (Phases 4–5): Your friend built the complete React + Vite + Tailwind UI (Login, Register, Dashboard with Recharts, Transactions, Budgets, and the AI Insights layout), connected it to your live FastAPI endpoints with real Supabase data, and organized the modular ml/, docs/, and tests/ repository structure.
+
+-What Remains (Phases 6–15): With the core web application finished and working end-to-end, your remaining work shifts directly to your AI/ML specialization—training, evaluating, and integrating the Expense Categorisation, Anomaly Detection, Expenditure Forecasting, and SHAP Explainability modules before final deployment.
