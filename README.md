@@ -36,20 +36,40 @@ SpendWise/
 │   │   ├── routes/         # API endpoint routers
 │   │   ├── models/         # Database ORM models
 │   │   ├── schemas/        # Pydantic validation schemas
-│   │   ├── services/       # Business logic layer
+│   │   ├── services/       # Business logic and ML orchestration
 │   │   ├── core/           # Config, security, and shared core helpers
-│   │   │   └── config.py   # Pydantic settings & DATABASE_URL configuration
+│   │   │   ├── config.py   # Pydantic settings & DATABASE_URL configuration
+│   │   │   └── security.py # Password hashing, JWT helpers, and auth dependency
 │   │   ├── main.py         # FastAPI app initialization & health check
 │   │   └── database.py     # PostgreSQL SQLAlchemy engine & session setup
-│   ├── tests/              # Automated backend tests
+│   ├── tests/              # Existing backend unit/integration tests
 │   ├── alembic.ini         # Alembic configuration pointing to database/migrations
 │   ├── requirements.txt    # Python dependencies
 │   └── .env.example        # Backend environment variable template
+├── ml/                     # Machine learning modules (separate from API routes)
+│   ├── data/               # Dataset documentation and safe sample data
+│   ├── preprocessing/      # Data cleaning and feature engineering
+│   ├── categorisation/     # Expense category prediction
+│   ├── forecasting/        # Time-series expense forecasting
+│   ├── anomaly_detection/  # Unusual spending detection
+│   ├── clustering/         # Spending behaviour analysis and K-Means
+│   ├── recommendations/    # Personalised spending recommendations
+│   ├── explainability/     # SHAP-based model explanations
+│   ├── evaluation/         # Model metrics and experiment reports
+│   └── artifacts/          # Versioned model bundles (no secrets or raw user data)
 ├── database/               # Database scripts and schemas
 │   ├── migrations/         # Alembic migration environment & versioned scripts
 │   ├── seeds/              # Seed data scripts
 │   └── schema.sql          # Base PostgreSQL / Supabase schema script
-├── docs/                   # Architecture notes, API specs, and guides
+├── tests/                  # Repository-wide test suites
+│   ├── backend/            # Backend API and service tests
+│   ├── frontend/           # Frontend component and application tests
+│   └── ml/                 # ML preprocessing, training, and evaluation tests
+├── docs/                   # Project documentation
+│   ├── architecture/       # System architecture documentation
+│   ├── api/                # API documentation
+│   ├── ml/                 # ML methodology and model documentation
+│   ├── experiments/        # Experiment results and comparisons
 │   └── database-architecture.md # Supabase PostgreSQL setup & schema notes
 ├── .env.example            # Root environment variable template
 ├── .gitignore              # Git ignore rules for Node, Python, and env files
