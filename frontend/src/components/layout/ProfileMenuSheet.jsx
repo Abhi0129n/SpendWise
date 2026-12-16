@@ -1,64 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Bell,
-  ChevronRight,
-  CreditCard,
-  Lock,
-  LogOut,
-  Settings,
-  Shield,
-  User,
-  UserCircle2,
-  X,
-} from "lucide-react";
+import { ChevronRight, LogOut, Settings, X } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import ConfirmDialog from "../common/ConfirmDialog";
-
-const MENU_LINKS = [
-  {
-    label: "Profile",
-    subtitle: "View your SpendWise profile",
-    to: "/settings#profile",
-    icon: UserCircle2,
-  },
-  {
-    label: "Settings",
-    subtitle: "App appearance & general preferences",
-    to: "/settings",
-    icon: Settings,
-  },
-  {
-    label: "Personal Information",
-    subtitle: "Name, email, and account details",
-    to: "/settings#personal-info",
-    icon: User,
-  },
-  {
-    label: "Currency Preferences",
-    subtitle: "Default currency & monthly targets",
-    to: "/settings#financial-preferences",
-    icon: CreditCard,
-  },
-  {
-    label: "Notification Settings",
-    subtitle: "Budget alerts & spending reminders",
-    to: "/settings#app-preferences",
-    icon: Bell,
-  },
-  {
-    label: "Privacy Settings",
-    subtitle: "Session & analytics privacy",
-    to: "/settings#app-preferences",
-    icon: Shield,
-  },
-  {
-    label: "Change Password",
-    subtitle: "Update account password & security",
-    to: "/settings#security",
-    icon: Lock,
-  },
-];
 
 export default function ProfileMenuSheet({ isOpen, onClose }) {
   const { user, logout } = useAuth();
@@ -74,9 +18,9 @@ export default function ProfileMenuSheet({ isOpen, onClose }) {
     .map((p) => p[0].toUpperCase())
     .join("");
 
-  const handleNavigate = (target) => {
+  const handleOpenSettings = () => {
     onClose();
-    navigate(target);
+    navigate("/settings");
   };
 
   const handleConfirmLogout = () => {
@@ -97,8 +41,8 @@ export default function ProfileMenuSheet({ isOpen, onClose }) {
         >
           <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
-          <div className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-sw-fade-up max-h-[88vh] flex flex-col">
-            {/* Header */}
+          <div className="relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-sw-fade-up flex flex-col">
+            {/* User Profile Header */}
             <div className="sw-gradient-header flex items-center justify-between gap-3 px-5 py-4 text-white">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#10B981] text-sm font-extrabold text-white shadow-xs">
@@ -127,33 +71,30 @@ export default function ProfileMenuSheet({ isOpen, onClose }) {
               </button>
             </div>
 
-            {/* Menu List */}
-            <div className="overflow-y-auto p-3 sm:p-4 space-y-1.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-              {MENU_LINKS.map(({ label, subtitle, to, icon: Icon }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => handleNavigate(to)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left hover:bg-[#F5F7FA] dark:hover:bg-slate-800/70 active:scale-[0.99] transition-all"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/12 text-[#10B981]">
-                      <Icon className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#16253B] dark:text-white">
-                        {label}
-                      </p>
-                      <p className="truncate text-xs text-[#64748B] dark:text-slate-400">
-                        {subtitle}
-                      </p>
-                    </div>
+            {/* Two Clean Options: Settings & Logout */}
+            <div className="p-3 sm:p-4 space-y-1.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={handleOpenSettings}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left hover:bg-[#F5F7FA] dark:hover:bg-slate-800/70 active:scale-[0.99] transition-all"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/12 text-[#10B981]">
+                    <Settings className="h-4.5 w-4.5" />
                   </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#64748B]" />
-                </button>
-              ))}
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#16253B] dark:text-white">
+                      Settings
+                    </p>
+                    <p className="truncate text-xs text-[#64748B] dark:text-slate-400">
+                      App preferences &amp; account details
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#64748B]" />
+              </button>
 
-              <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setLogoutConfirmOpen(true)}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CATEGORY_COLOR_PALETTE } from "../../theme/colors";
 import {
@@ -10,18 +11,30 @@ function CustomPieTooltip({ active, payload }) {
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] px-3.5 py-2 text-xs shadow-lg">
-      <p className="font-bold text-[#16253B] dark:text-white">
-        {item.category_name}
-      </p>
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-[#131C31]/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-xs">
+      <div className="flex items-center gap-1.5">
+        <span
+          className="h-2 w-2 rounded-full shrink-0"
+          style={{ backgroundColor: item.resolvedColor }}
+        />
+        <span className="font-bold text-[#16253B] dark:text-white">
+          {item.category_name}
+        </span>
+      </div>
       <p className="mt-0.5 font-medium text-[#64748B] dark:text-slate-300">
-        {formatCurrency(item.numericTotal)} ({item.numericPercentage.toFixed(1)}%)
+        {formatCurrency(item.numericTotal, {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        })}{" "}
+        ({item.numericPercentage.toFixed(1)}%)
       </p>
     </div>
   );
 }
 
 export default function CategoryPieChart({ data = [], totalExpense }) {
+  const [activeIndex, setActiveIndex] = useState(null);
+
   // FastAPI serializes Decimal fields as strings ("250.00"), so coerce explicitly
   // to JS numbers; otherwise Recharts Pie cannot compute segment angles.
   const chartData = Array.isArray(data)
@@ -48,6 +61,17 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
     totalExpense !== undefined && totalExpense !== null
       ? Number(totalExpense) || 0
       : chartData.reduce((acc, item) => acc + item.numericTotal, 0);
+
+  const activeItem =
+    activeIndex !== null && chartData[activeIndex] ? chartData[activeIndex] : null;
+
+  const formatCenterAmount = (amount) =>
+    amount >= 100000
+      ? formatCompactCurrency(amount)
+      : formatCurrency(amount, {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 0,
+        });
 
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
@@ -76,49 +100,77 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          {/* Fixed-height, non-zero-width wrapper so Recharts always renders reliably */}
+          {/* Fixed-height wrapper with top headroom so floating tooltip stays outside the donut ring */}
           <div
             data-no-swipe="true"
-            className="relative h-[250px] sm:h-[270px] w-full max-w-[300px] min-w-[220px]"
+            className="relative h-[270px] sm:h-[285px] w-full max-w-[320px] min-w-[220px]"
           >
-            <ResponsiveContainer width="100%" height="100%" minWidth={220} minHeight={240}>
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={220}
+              minHeight={240}
+            >
               <PieChart>
                 <Pie
                   data={chartData}
                   dataKey="numericTotal"
                   nameKey="category_name"
                   cx="50%"
-                  cy="50%"
+                  cy="54%"
                   innerRadius={64}
-                  outerRadius={96}
+                  outerRadius={94}
                   paddingAngle={3}
                   cornerRadius={8}
                   stroke="none"
                   isAnimationActive={true}
+                  onMouseEnter={(_, index) => setActiveIndex(index)}
+                  onMouseLeave={() => setActiveIndex(null)}
                 >
                   {chartData.map((entry, index) => (
                     <Cell
                       key={entry.category_id ?? entry.category_name ?? index}
                       fill={entry.resolvedColor}
+                      fillOpacity={
+                        activeIndex === null || activeIndex === index ? 1 : 0.35
+                      }
+                      style={{ cursor: "pointer", transition: "fill-opacity 150ms ease" }}
                     />
                   ))}
                 </Pie>
-                <Tooltip content={<CustomPieTooltip />} />
+                <Tooltip
+                  content={<CustomPieTooltip />}
+                  position={{ x: 6, y: -4 }}
+                  allowEscapeViewBox={{ x: true, y: true }}
+                  wrapperStyle={{ zIndex: 30, pointerEvents: "none" }}
+                />
               </PieChart>
             </ResponsiveContainer>
 
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Total Spent
-              </span>
-              <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#16253B] dark:text-white">
-                {computedTotal >= 100000
-                  ? formatCompactCurrency(computedTotal)
-                  : formatCurrency(computedTotal, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 0,
-                    })}
-              </span>
+            {/* Center label updates dynamically on slice hover and never collides with tooltip */}
+            <div className="pointer-events-none absolute inset-x-0 top-[54%] -translate-y-1/2 flex flex-col items-center justify-center text-center px-16">
+              {activeItem ? (
+                <>
+                  <span className="max-w-[110px] truncate text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-300">
+                    {activeItem.category_name}
+                  </span>
+                  <span className="mt-0.5 text-base sm:text-lg font-extrabold tracking-tight text-[#16253B] dark:text-white">
+                    {formatCenterAmount(activeItem.numericTotal)}
+                  </span>
+                  <span className="text-[11px] font-bold text-[#10B981]">
+                    {activeItem.numericPercentage.toFixed(1)}%
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                    TOTAL SPENT
+                  </span>
+                  <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#16253B] dark:text-white">
+                    {formatCenterAmount(computedTotal)}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -127,7 +179,13 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
             {chartData.map((entry, index) => (
               <div
                 key={entry.category_id ?? entry.category_name ?? index}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-[#F5F7FA] dark:bg-slate-800/60 px-3 py-2 text-xs"
+                onMouseEnter={() => setActiveIndex(index)}
+                onMouseLeave={() => setActiveIndex(null)}
+                className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs transition-colors cursor-default ${
+                  activeIndex === index
+                    ? "bg-slate-200/80 dark:bg-slate-700/70"
+                    : "bg-[#F5F7FA] dark:bg-slate-800/60"
+                }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span

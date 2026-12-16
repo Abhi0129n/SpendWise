@@ -8,7 +8,7 @@ export default function RecentTransactions({
   transactions = [],
   categoriesById = {},
 }) {
-  const latestFive = Array.isArray(transactions) ? transactions.slice(0, 5) : [];
+  const latestTwo = Array.isArray(transactions) ? transactions.slice(0, 2) : [];
 
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
@@ -18,7 +18,7 @@ export default function RecentTransactions({
             Recent Transactions
           </h3>
           <p className="text-xs text-[#64748B] dark:text-slate-400">
-            Latest five entries
+            Latest 2 entries
           </p>
         </div>
         <Link
@@ -30,7 +30,7 @@ export default function RecentTransactions({
         </Link>
       </div>
 
-      {latestFive.length === 0 ? (
+      {latestTwo.length === 0 ? (
         <div className="flex h-36 items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-4">
           <p className="text-sm text-[#64748B] dark:text-slate-400">
             No recent transactions yet. Tap the centered + button to add one.
@@ -38,7 +38,7 @@ export default function RecentTransactions({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {latestFive.map((tx, index) => {
+          {latestTwo.map((tx, index) => {
             const isIncome = tx.type === "income";
             const cat = categoriesById[tx.category_id];
             const categoryName =

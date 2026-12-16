@@ -1,107 +1,114 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { THEME_COLORS } from "../../theme/colors";
-import {
-  formatCompactCurrency,
-  formatCurrency,
-} from "../../utils/currencyFormatter";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import { formatCurrency } from "../../utils/currencyFormatter";
 
-function CustomBarTooltip({ active, payload }) {
-  if (!active || !payload || !payload.length) return null;
-  const item = payload[0].payload;
-  return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] px-3.5 py-2 text-xs shadow-lg">
-      <p className="font-bold text-[#16253B] dark:text-white">{item.label}</p>
-      <p className="mt-0.5 font-medium text-[#64748B] dark:text-slate-300">
-        {formatCurrency(item.amount)}
-      </p>
-    </div>
-  );
+function formatRatioAmount(value, currency = "INR") {
+  const num = Number(value) || 0;
+  const hasDecimals = Math.abs(num % 1) > 0.001;
+  return formatCurrency(num, {
+    currency,
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  });
 }
 
 export default function MonthlyExpenseChart({
   month,
   totalIncome = 0,
   totalExpense = 0,
-  netSavings = 0,
+  currency = "INR",
 }) {
-  const income = Number(totalIncome) || 0;
-  const expense = Number(totalExpense) || 0;
-  const savings = Number(netSavings) || 0;
-  const hasActivity = income > 0 || expense > 0 || savings !== 0;
+  const income = Math.max(0, Number(totalIncome) || 0);
+  const expense = Math.max(0, Number(totalExpense) || 0);
+  const combined = income + expense;
+  const hasActivity = combined > 0;
 
-  const chartData = [
-    { label: "Income", amount: income, color: THEME_COLORS.income },
-    { label: "Expense", amount: expense, color: THEME_COLORS.expense },
-    { label: "Balance", amount: savings, color: "#0F172A" },
-  ];
+  const incomeRatio = hasActivity ? (income / combined) * 100 : 0;
+  const expenseRatio = hasActivity ? (expense / combined) * 100 : 0;
+
+  const isOverspent = expense > income;
+  const difference = Math.abs(income - expense);
+  const savedPct =
+    income > 0 && !isOverspent ? Math.round(((income - expense) / income) * 100) : 0;
 
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs flex flex-col justify-between">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div>
-          <h3 className="text-base font-bold text-[#16253B] dark:text-white">
-            Income vs Expenses
-          </h3>
-          <p className="text-xs text-[#64748B] dark:text-slate-400">
-            Cash flow summary for {month || "selected month"}
-          </p>
+      <div>
+        <div className="mb-5 flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#16253B] dark:text-white">
+              Income vs. Expense Ratio
+            </h3>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
+              Cash flow summary for {month || "selected month"}
+            </p>
+          </div>
         </div>
+
+        {/* Rupee Labels Above Progress Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+          <div className="flex items-center gap-1.5 text-[#10B981]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
+            <span>Money In: {formatRatioAmount(income, currency)}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[#ef4444]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
+            <span>Money Out: {formatRatioAmount(expense, currency)}</span>
+          </div>
+        </div>
+
+        {/* Proportional Side-by-Side Comparison Bar */}
+        <div
+          className="mt-3 h-5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex p-0.5 gap-0.5"
+          role="img"
+          aria-label={`Money In ${incomeRatio.toFixed(0)}%, Money Out ${expenseRatio.toFixed(0)}%`}
+        >
+          {hasActivity ? (
+            <>
+              {incomeRatio > 0 ? (
+                <div
+                  className="h-full rounded-full bg-[#10b981] transition-all duration-500 ease-out"
+                  style={{ width: `${incomeRatio}%` }}
+                />
+              ) : null}
+              {expenseRatio > 0 ? (
+                <div
+                  className="h-full rounded-full bg-[#ef4444] transition-all duration-500 ease-out"
+                  style={{ width: `${expenseRatio}%` }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <div className="h-full w-full rounded-full bg-slate-200 dark:bg-slate-700" />
+          )}
+        </div>
+
+        {/* Ratio Share Sub-labels */}
+        {hasActivity ? (
+          <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+            <span>{incomeRatio.toFixed(0)}% inflow</span>
+            <span>{expenseRatio.toFixed(0)}% outflow</span>
+          </div>
+        ) : null}
       </div>
 
-      {!hasActivity ? (
-        <div className="flex h-60 items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-4">
-          <p className="text-sm text-[#64748B] dark:text-slate-400">
-            No income or expense activity recorded for this month.
-          </p>
-        </div>
-      ) : (
-        <div data-no-swipe="true" className="h-[250px] sm:h-[270px] w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={220}>
-            <BarChart
-              data={chartData}
-              margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#cbd5e1"
-                strokeOpacity={0.45}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: "#64748B", fontSize: 12, fontWeight: 600 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tickFormatter={(val) => formatCompactCurrency(val)}
-                tick={{ fill: "#64748B", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={62}
-              />
-              <Tooltip
-                content={<CustomBarTooltip />}
-                cursor={{ fill: "rgba(16, 185, 129, 0.08)" }}
-              />
-              <Bar dataKey="amount" radius={[10, 10, 4, 4]} maxBarSize={56}>
-                {chartData.map((entry) => (
-                  <Cell key={entry.label} fill={entry.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
+      {/* Status Pill Underneath */}
+      <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        {!hasActivity ? (
+          <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            No transactions recorded for this month
+          </span>
+        ) : isOverspent ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 px-3.5 py-1.5 text-xs font-bold text-red-700 dark:text-red-300">
+            <TrendingDown className="h-3.5 w-3.5 shrink-0" />
+            Overspent by {formatRatioAmount(difference, currency)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+            <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+            Saved {formatRatioAmount(difference, currency)} ({savedPct}%)
+          </span>
+        )}
+      </div>
     </div>
   );
 }

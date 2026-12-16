@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export const SWIPE_ROUTES = [
@@ -37,20 +37,20 @@ export function useSwipeNavigation({ disabled = false } = {}) {
   const navigate = useNavigate();
 
   const touchStartRef = useRef(null);
-  const prevIndexRef = useRef(SWIPE_ROUTES.indexOf(location.pathname));
-  const [slideDirection, setSlideDirection] = useState("none");
-
   const currentIndex = SWIPE_ROUTES.indexOf(location.pathname);
 
-  useEffect(() => {
-    const prevIdx = prevIndexRef.current;
-    if (currentIndex !== -1 && prevIdx !== -1 && currentIndex !== prevIdx) {
-      setSlideDirection(currentIndex > prevIdx ? "right" : "left");
-    } else if (currentIndex !== prevIdx) {
-      setSlideDirection("none");
+  const [navState, setNavState] = useState({
+    index: currentIndex,
+    direction: "none",
+  });
+
+  if (navState.index !== currentIndex) {
+    let nextDirection = "none";
+    if (currentIndex !== -1 && navState.index !== -1) {
+      nextDirection = currentIndex > navState.index ? "right" : "left";
     }
-    prevIndexRef.current = currentIndex;
-  }, [currentIndex]);
+    setNavState({ index: currentIndex, direction: nextDirection });
+  }
 
   const handleTouchStart = useCallback(
     (e) => {
@@ -82,17 +82,15 @@ export function useSwipeNavigation({ disabled = false } = {}) {
       touchStartRef.current = null;
 
       // Require intentional horizontal swipe so vertical scrolling is unaffected
-      if (dt > 650) return;
-      if (Math.abs(dx) < 60) return;
-      if (Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+      if (dt > 700) return;
+      if (Math.abs(dx) < 50) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.25) return;
 
       if (dx < 0 && currentIndex < SWIPE_ROUTES.length - 1) {
         // Right-to-left swipe -> Next page
-        setSlideDirection("right");
         navigate(SWIPE_ROUTES[currentIndex + 1]);
       } else if (dx > 0 && currentIndex > 0) {
         // Left-to-right swipe -> Previous page
-        setSlideDirection("left");
         navigate(SWIPE_ROUTES[currentIndex - 1]);
       }
     },
@@ -100,9 +98,9 @@ export function useSwipeNavigation({ disabled = false } = {}) {
   );
 
   const animationClass =
-    slideDirection === "right"
+    navState.direction === "right"
       ? "animate-sw-slide-right"
-      : slideDirection === "left"
+      : navState.direction === "left"
       ? "animate-sw-slide-left"
       : "animate-sw-fade-up";
 
