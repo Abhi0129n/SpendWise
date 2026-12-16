@@ -96,13 +96,13 @@ export default function TransactionForm({
   const isEditing = Boolean(editingTransaction);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-xs">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">
+          <h3 className="text-base font-bold text-[#202633] dark:text-white">
             {isEditing ? "Edit Transaction" : "Add Transaction"}
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#8A93A2] dark:text-slate-400">
             {isEditing
               ? "Update the selected income or expense entry"
               : "Record a new income or expense in INR"}
@@ -113,10 +113,10 @@ export default function TransactionForm({
           <button
             type="button"
             onClick={onCancelEdit}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-[#8A93A2] hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <X className="h-3.5 w-3.5" />
-            Cancel Edit
+            Cancel
           </button>
         ) : null}
       </div>
@@ -124,43 +124,36 @@ export default function TransactionForm({
       <ErrorMessage message={apiError} className="mb-4" />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {/* Expense / Income Toggle */}
-        <div>
-          <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-            Transaction Type
-          </span>
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => handleTypeChange("expense")}
-              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
-                formData.type === "expense"
-                  ? "bg-white text-rose-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Expense
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("income")}
-              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
-                formData.type === "income"
-                  ? "bg-white text-emerald-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Income
-            </button>
-          </div>
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#F5F7FA] dark:bg-slate-800 p-1">
+          <button
+            type="button"
+            onClick={() => handleTypeChange("expense")}
+            className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
+              formData.type === "expense"
+                ? "bg-[#F05A36] text-white shadow-xs"
+                : "text-[#8A93A2] hover:text-[#202633] dark:hover:text-white"
+            }`}
+          >
+            Expense
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTypeChange("income")}
+            className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
+              formData.type === "income"
+                ? "bg-[#20B887] text-white shadow-xs"
+                : "text-[#8A93A2] hover:text-[#202633] dark:hover:text-white"
+            }`}
+          >
+            Income
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Amount */}
           <div>
             <label
               htmlFor="tx-amount"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Amount (₹)
             </label>
@@ -173,22 +166,21 @@ export default function TransactionForm({
               value={formData.amount}
               onChange={handleChange}
               placeholder="500.00"
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-semibold text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.amount
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             />
             {fieldErrors.amount ? (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.amount}</p>
+              <p className="mt-1 text-xs text-[#F05A36]">{fieldErrors.amount}</p>
             ) : null}
           </div>
 
-          {/* Transaction Date */}
           <div>
             <label
               htmlFor="tx-date"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Transaction Date
             </label>
@@ -198,26 +190,25 @@ export default function TransactionForm({
               type="date"
               value={formData.transaction_date}
               onChange={handleChange}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.transaction_date
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             />
             {fieldErrors.transaction_date ? (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-1 text-xs text-[#F05A36]">
                 {fieldErrors.transaction_date}
               </p>
             ) : null}
           </div>
         </div>
 
-        {/* Description + Auto-Suggest Placeholder */}
         <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <label
               htmlFor="tx-description"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2]"
             >
               Description
             </label>
@@ -225,10 +216,10 @@ export default function TransactionForm({
               type="button"
               disabled
               title="ML category prediction will be connected in a future phase"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 cursor-not-allowed"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-[#8A93A2] cursor-not-allowed"
             >
-              <Sparkles className="h-3 w-3 text-amber-500" />
-              Auto-Suggest Category (Coming Soon)
+              <Sparkles className="h-3 w-3 text-[#F2B51D]" />
+              Auto-Suggest Category (Soon)
             </button>
           </div>
           <input
@@ -238,25 +229,24 @@ export default function TransactionForm({
             value={formData.description}
             onChange={handleChange}
             placeholder="e.g., Office lunch, Monthly salary"
-            className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+            className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
               fieldErrors.description
-                ? "border-rose-400 focus:ring-rose-200"
-                : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
             }`}
           />
           {fieldErrors.description ? (
-            <p className="mt-1 text-xs text-rose-600">
+            <p className="mt-1 text-xs text-[#F05A36]">
               {fieldErrors.description}
             </p>
           ) : null}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Category */}
           <div>
             <label
               htmlFor="tx-category"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Category
             </label>
@@ -265,34 +255,32 @@ export default function TransactionForm({
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.category_id
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             >
               <option value="">Select a category</option>
               {filteredCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.icon ? `${cat.icon} ` : ""}
                   {cat.name}
                 </option>
               ))}
             </select>
             {fieldErrors.category_id ? (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-1 text-xs text-[#F05A36]">
                 {fieldErrors.category_id}
               </p>
             ) : null}
           </div>
 
-          {/* Notes */}
           <div>
             <label
               htmlFor="tx-notes"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
-              Notes <span className="text-slate-400 font-normal">(optional)</span>
+              Notes <span className="font-normal">(optional)</span>
             </label>
             <input
               id="tx-notes"
@@ -301,7 +289,7 @@ export default function TransactionForm({
               value={formData.notes}
               onChange={handleChange}
               placeholder="Additional details"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-200"
+              className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:border-[#2864F0] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2864F0]/20"
             />
           </div>
         </div>
@@ -310,7 +298,7 @@ export default function TransactionForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-60 transition-colors"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#2864F0] px-6 py-2.5 text-sm font-bold text-white shadow-sm shadow-[#2864F0]/25 hover:bg-[#3978F6] active:scale-[0.99] disabled:opacity-60 transition-all"
           >
             {isSubmitting ? (
               <>

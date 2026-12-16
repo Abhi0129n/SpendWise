@@ -8,7 +8,7 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA] dark:bg-[#0B1120]">
         <LoadingSpinner size="lg" label="Verifying your session..." />
       </div>
     );
@@ -26,7 +26,7 @@ export function GuestRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA] dark:bg-[#0B1120]">
         <LoadingSpinner size="lg" label="Checking authentication..." />
       </div>
     );

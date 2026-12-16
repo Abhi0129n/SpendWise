@@ -71,12 +71,12 @@ export default function BudgetForm({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-xs">
       <div className="mb-4">
-        <h3 className="text-base font-semibold text-slate-900">
+        <h3 className="text-base font-bold text-[#202633] dark:text-white">
           Create Monthly Budget
         </h3>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#8A93A2] dark:text-slate-400">
           Set a spending limit and alert threshold for an expense category
         </p>
       </div>
@@ -85,11 +85,10 @@ export default function BudgetForm({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Category */}
           <div>
             <label
               htmlFor="budget-category"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Category
             </label>
@@ -98,32 +97,30 @@ export default function BudgetForm({
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.category_id
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             >
               <option value="">Select category</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.icon ? `${cat.icon} ` : ""}
                   {cat.name}
                 </option>
               ))}
             </select>
             {fieldErrors.category_id ? (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-1 text-xs text-[#F05A36]">
                 {fieldErrors.category_id}
               </p>
             ) : null}
           </div>
 
-          {/* Monthly Amount */}
           <div>
             <label
               htmlFor="budget-amount"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Monthly Budget (₹)
             </label>
@@ -136,22 +133,21 @@ export default function BudgetForm({
               value={formData.amount}
               onChange={handleChange}
               placeholder="10000"
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-semibold text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.amount
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             />
             {fieldErrors.amount ? (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.amount}</p>
+              <p className="mt-1 text-xs text-[#F05A36]">{fieldErrors.amount}</p>
             ) : null}
           </div>
 
-          {/* Alert Threshold */}
           <div>
             <label
               htmlFor="budget-threshold"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Alert Threshold (%)
             </label>
@@ -164,24 +160,23 @@ export default function BudgetForm({
               step="1"
               value={formData.alert_threshold}
               onChange={handleChange}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.alert_threshold
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             />
             {fieldErrors.alert_threshold ? (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-1 text-xs text-[#F05A36]">
                 {fieldErrors.alert_threshold}
               </p>
             ) : null}
           </div>
 
-          {/* Start Date */}
           <div>
             <label
               htmlFor="budget-start-date"
-              className="block text-sm font-medium text-slate-700 mb-1"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
             >
               Start Date
             </label>
@@ -191,14 +186,14 @@ export default function BudgetForm({
               type="date"
               value={formData.start_date}
               onChange={handleChange}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+              className={`w-full rounded-2xl border bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 ${
                 fieldErrors.start_date
-                  ? "border-rose-400 focus:ring-rose-200"
-                  : "border-slate-300 focus:border-slate-900 focus:ring-slate-200"
+                  ? "border-[#F05A36] focus:ring-[#F05A36]/20"
+                  : "border-slate-200 dark:border-slate-700 focus:border-[#2864F0] focus:ring-[#2864F0]/20"
               }`}
             />
             {fieldErrors.start_date ? (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-1 text-xs text-[#F05A36]">
                 {fieldErrors.start_date}
               </p>
             ) : null}
@@ -209,16 +204,9 @@ export default function BudgetForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-60 transition-colors"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#2864F0] px-6 py-2.5 text-sm font-bold text-white shadow-sm shadow-[#2864F0]/25 hover:bg-[#3978F6] active:scale-[0.99] disabled:opacity-60 transition-all"
           >
-            {isSubmitting ? (
-              <>
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                Saving Budget...
-              </>
-            ) : (
-              "Create Budget"
-            )}
+            {isSubmitting ? "Saving Budget..." : "Create Budget"}
           </button>
         </div>
       </form>

@@ -1,7 +1,24 @@
 import { Pencil, Trash2 } from "lucide-react";
-import LoadingSpinner from "../common/LoadingSpinner";
 import { formatCurrency } from "../../utils/currencyFormatter";
 import { formatDate } from "../../utils/dateFormatter";
+import CategoryIcon from "../common/CategoryIcon";
+import LoadingSpinner from "../common/LoadingSpinner";
+
+function groupTransactionsByDate(transactions) {
+  const groups = [];
+  const map = new Map();
+
+  for (const tx of transactions) {
+    const key = String(tx.transaction_date || "Unknown").slice(0, 10);
+    if (!map.has(key)) {
+      const entry = { dateKey: key, items: [] };
+      map.set(key, entry);
+      groups.push(entry);
+    }
+    map.get(key).items.push(tx);
+  }
+  return groups;
+}
 
 export default function TransactionTable({
   transactions = [],
@@ -10,102 +27,95 @@ export default function TransactionTable({
   onEdit,
   onDeleteRequest,
 }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-      <div className="border-b border-slate-200 px-5 py-4 flex items-center justify-between">
-        <h3 className="text-base font-semibold text-slate-900">
-          Transaction History
-        </h3>
-        <span className="text-xs font-medium text-slate-500">
-          {transactions.length}{" "}
-          {transactions.length === 1 ? "entry" : "entries"}
-        </span>
-      </div>
+  const groups = groupTransactionsByDate(transactions);
 
+  return (
+    <div className="space-y-4">
       {isLoading ? (
-        <div className="py-8">
+        <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] py-10 shadow-xs">
           <LoadingSpinner label="Loading transactions..." />
         </div>
       ) : transactions.length === 0 ? (
-        <div className="px-6 py-12 text-center">
-          <p className="text-sm font-medium text-slate-600">
+        <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131C31] px-6 py-12 text-center shadow-xs">
+          <p className="text-sm font-semibold text-[#202633] dark:text-slate-200">
             No transactions match your current filters.
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Try adjusting your filters or add a new transaction above.
+          <p className="mt-1 text-xs text-[#8A93A2] dark:text-slate-400">
+            Adjust your filters or tap the blue + button to add a transaction.
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3">Description</th>
-                <th className="px-5 py-3">Category</th>
-                <th className="px-5 py-3">Type</th>
-                <th className="px-5 py-3 text-right">Amount</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {transactions.map((tx) => {
+        groups.map((group) => (
+          <section
+            key={group.dateKey}
+            className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-4 sm:p-5 shadow-xs"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#8A93A2] dark:text-slate-400">
+                {formatDate(group.dateKey)}
+              </h4>
+              <span className="text-xs font-medium text-[#8A93A2]">
+                {group.items.length}{" "}
+                {group.items.length === 1 ? "item" : "items"}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {group.items.map((tx) => {
                 const isIncome = tx.type === "income";
                 const category = categoriesById[tx.category_id];
-                const categoryLabel =
+                const categoryName =
                   tx.category_name ||
                   tx.category?.name ||
                   category?.name ||
-                  "Uncategorized";
-                const categoryIcon = tx.category?.icon || category?.icon;
+                  "Other";
+                const categoryColor = tx.category?.color || category?.color;
 
                 return (
-                  <tr key={tx.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
-                      {formatDate(tx.transaction_date)}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <p className="font-medium text-slate-900">
-                        {tx.description || "Untitled"}
-                      </p>
-                      {tx.notes ? (
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {tx.notes}
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#F5F7FA]/75 dark:bg-slate-800/40 px-3.5 py-3 hover:bg-[#F5F7FA] dark:hover:bg-slate-800/70 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryIcon
+                        name={categoryName}
+                        color={categoryColor}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#202633] dark:text-white">
+                          {tx.description || categoryName}
                         </p>
-                      ) : null}
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-700 whitespace-nowrap">
-                      {categoryIcon ? `${categoryIcon} ` : ""}
-                      {categoryLabel}
-                    </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          isIncome
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-rose-50 text-rose-700"
-                        }`}
-                      >
-                        {tx.type}
-                      </span>
-                    </td>
-                    <td
-                      className={`px-5 py-3.5 text-right font-semibold whitespace-nowrap ${
-                        isIncome ? "text-emerald-700" : "text-rose-700"
-                      }`}
-                    >
-                      {isIncome ? "+" : "-"}
-                      {formatCurrency(tx.amount, {
-                        currency: tx.currency || "INR",
-                      })}
-                    </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                        <p className="truncate text-xs text-[#8A93A2] dark:text-slate-400">
+                          {categoryName}
+                          {tx.notes ? ` · ${tx.notes}` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      <div className="text-right">
+                        <p
+                          className={`text-sm font-bold whitespace-nowrap ${
+                            isIncome ? "text-[#20B887]" : "text-[#F05A36]"
+                          }`}
+                        >
+                          {isIncome ? "+" : "-"}
+                          {formatCurrency(tx.amount, {
+                            currency: tx.currency || "INR",
+                          })}
+                        </p>
+                        <span className="block text-[11px] font-medium capitalize text-[#8A93A2]">
+                          {tx.type}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => onEdit(tx)}
                           aria-label={`Edit ${tx.description || "transaction"}`}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                          className="rounded-xl p-2 text-[#8A93A2] hover:bg-white dark:hover:bg-slate-700 hover:text-[#2864F0] transition-colors"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -113,18 +123,18 @@ export default function TransactionTable({
                           type="button"
                           onClick={() => onDeleteRequest(tx)}
                           aria-label={`Delete ${tx.description || "transaction"}`}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                          className="rounded-xl p-2 text-[#8A93A2] hover:bg-[#F05A36]/10 hover:text-[#F05A36] transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

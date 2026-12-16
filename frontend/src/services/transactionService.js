@@ -43,3 +43,13 @@ export async function getCategories(type) {
   const response = await api.get("/api/categories", { params });
   return response.data;
 }
+
+export async function createCategory(payload) {
+  const response = await api.post("/api/categories", payload);
+  return response.data;
+}
+
+export async function deleteCategory(id) {
+  const response = await api.delete(`/api/categories/${id}`);
+  return response.data;
+}

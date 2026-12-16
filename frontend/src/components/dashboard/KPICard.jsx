@@ -2,19 +2,19 @@ import { formatCurrency } from "../../utils/currencyFormatter";
 
 const VARIANT_STYLES = {
   income: {
-    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    iconWrap: "bg-emerald-100 text-emerald-700",
-    amount: "text-emerald-700",
+    iconWrap: "bg-[#20B887]/15 text-[#20B887]",
+    amount: "text-[#20B887]",
+    dot: "bg-[#20B887]",
   },
   expense: {
-    badge: "bg-rose-50 text-rose-700 border-rose-200",
-    iconWrap: "bg-rose-100 text-rose-700",
-    amount: "text-rose-700",
+    iconWrap: "bg-[#F05A36]/15 text-[#F05A36]",
+    amount: "text-[#F05A36]",
+    dot: "bg-[#F05A36]",
   },
   savings: {
-    badge: "bg-slate-100 text-slate-700 border-slate-200",
-    iconWrap: "bg-slate-900 text-white",
-    amount: "text-slate-900",
+    iconWrap: "bg-[#2864F0]/15 text-[#2864F0]",
+    amount: "text-[#202633] dark:text-white",
+    dot: "bg-[#2864F0]",
   },
 };
 
@@ -29,24 +29,33 @@ export default function KPICard({
   const styles = VARIANT_STYLES[variant] || VARIANT_STYLES.savings;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm">
+    <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-4 sm:p-5 shadow-xs hover:shadow-md transition-all">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className={`mt-2 text-2xl font-bold tracking-tight ${styles.amount}`}>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${styles.dot}`} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#8A93A2] dark:text-slate-400">
+              {title}
+            </p>
+          </div>
+          <p
+            className={`mt-2 text-xl sm:text-2xl font-bold tracking-tight truncate ${styles.amount}`}
+          >
             {formatCurrency(amount, { currency })}
           </p>
         </div>
         {Icon ? (
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${styles.iconWrap}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${styles.iconWrap}`}
           >
             <Icon className="h-5 w-5" />
           </div>
         ) : null}
       </div>
       {subtitle ? (
-        <p className="mt-3 text-xs font-medium text-slate-500">{subtitle}</p>
+        <p className="mt-2.5 text-xs font-medium text-[#8A93A2] dark:text-slate-400">
+          {subtitle}
+        </p>
       ) : null}
     </div>
   );
