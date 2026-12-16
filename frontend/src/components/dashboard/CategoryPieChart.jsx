@@ -3,9 +3,17 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { CATEGORY_COLOR_PALETTE } from "../../theme/colors";
 import {
   formatCompactCurrency,
-  formatCurrency,
+  formatSignedCurrency,
 } from "../../utils/currencyFormatter";
 import { resolveCategoryMeta } from "../common/CategoryIcon";
+import FlowBadge from "../common/FlowBadge";
+
+function formatOutflow(amount, { withDecimals = false } = {}) {
+  return formatSignedCurrency(amount, "expense", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: withDecimals ? 2 : 0,
+  });
+}
 
 function CustomPieTooltip({ active, payload }) {
   if (!active || !payload || !payload.length) return null;
@@ -21,12 +29,9 @@ function CustomPieTooltip({ active, payload }) {
           {item.category_name}
         </span>
       </div>
-      <p className="mt-0.5 font-medium text-[#64748B] dark:text-slate-300">
-        {formatCurrency(item.numericTotal, {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        })}{" "}
-        ({item.numericPercentage.toFixed(1)}%)
+      <p className="mt-0.5 font-semibold text-[#E53935]">
+        {formatOutflow(item.numericTotal, { withDecimals: true })} (
+        {item.numericPercentage.toFixed(1)}%)
       </p>
     </div>
   );
@@ -65,13 +70,10 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
   const activeItem =
     activeIndex !== null && chartData[activeIndex] ? chartData[activeIndex] : null;
 
-  const formatCenterAmount = (amount) =>
+  const formatCenterOutflow = (amount) =>
     amount >= 100000
-      ? formatCompactCurrency(amount)
-      : formatCurrency(amount, {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0,
-        });
+      ? `-${formatCompactCurrency(amount)}`
+      : formatOutflow(amount);
 
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
@@ -84,6 +86,7 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
             Category-wise spending distribution
           </p>
         </div>
+        {chartData.length > 0 ? <FlowBadge type="expense" /> : null}
       </div>
 
       {chartData.length === 0 ? (
@@ -154,10 +157,10 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
                   <span className="max-w-[110px] truncate text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-300">
                     {activeItem.category_name}
                   </span>
-                  <span className="mt-0.5 text-base sm:text-lg font-extrabold tracking-tight text-[#16253B] dark:text-white">
-                    {formatCenterAmount(activeItem.numericTotal)}
+                  <span className="mt-0.5 text-base sm:text-lg font-extrabold tracking-tight text-[#E53935]">
+                    {formatCenterOutflow(activeItem.numericTotal)}
                   </span>
-                  <span className="text-[11px] font-bold text-[#10B981]">
+                  <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-300">
                     {activeItem.numericPercentage.toFixed(1)}%
                   </span>
                 </>
@@ -166,8 +169,8 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                     TOTAL SPENT
                   </span>
-                  <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#16253B] dark:text-white">
-                    {formatCenterAmount(computedTotal)}
+                  <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#E53935]">
+                    {formatCenterOutflow(computedTotal)}
                   </span>
                 </>
               )}
@@ -196,16 +199,16 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
                     {entry.category_name}
                   </span>
                 </div>
-                <div className="shrink-0 text-right">
-                  <span className="font-bold text-[#16253B] dark:text-white">
-                    {formatCurrency(entry.numericTotal, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 0,
-                    })}
-                  </span>
-                  <span className="ml-1 text-[#64748B] dark:text-slate-400">
-                    {entry.numericPercentage.toFixed(0)}%
-                  </span>
+                <div className="shrink-0 flex items-center gap-1.5 text-right">
+                  <div>
+                    <span className="font-bold text-[#E53935]">
+                      {formatOutflow(entry.numericTotal)}
+                    </span>
+                    <span className="ml-1 text-[#64748B] dark:text-slate-400">
+                      {entry.numericPercentage.toFixed(0)}%
+                    </span>
+                  </div>
+                  <FlowBadge type="expense" />
                 </div>
               </div>
             ))}

@@ -29,6 +29,28 @@ export function formatCurrency(amount, options = {}) {
   }
 }
 
+/**
+ * Format an amount with an explicit + or - sign before the currency symbol
+ * (e.g., "+₹51,000.00" or "-₹52,220.00").
+ */
+export function formatSignedCurrency(amount, sign = "auto", options = {}) {
+  const numericValue = Number(amount);
+  const safeVal = Number.isNaN(numericValue) ? 0 : numericValue;
+  const resolvedSign =
+    sign === "plus" || sign === "income"
+      ? "+"
+      : sign === "minus" || sign === "expense"
+      ? "-"
+      : safeVal < 0
+      ? "-"
+      : safeVal > 0
+      ? "+"
+      : "";
+
+  const formattedAbs = formatCurrency(Math.abs(safeVal), options);
+  return `${resolvedSign}${formattedAbs}`;
+}
+
 export function formatCompactCurrency(amount) {
   const numericValue = Number(amount);
   if (Number.isNaN(numericValue)) return "₹0";

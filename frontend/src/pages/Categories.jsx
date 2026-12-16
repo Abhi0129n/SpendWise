@@ -5,6 +5,7 @@ import CategoryIcon, {
 } from "../components/common/CategoryIcon";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import ErrorMessage from "../components/common/ErrorMessage";
+import FlowBadge from "../components/common/FlowBadge";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import { extractApiError } from "../services/api";
 import {
@@ -14,7 +15,7 @@ import {
   getTransactions,
 } from "../services/transactionService";
 import { CATEGORY_COLOR_PALETTE } from "../theme/colors";
-import { formatCurrency } from "../utils/currencyFormatter";
+import { formatSignedCurrency } from "../utils/currencyFormatter";
 
 const SUGGESTED_CATEGORIES = [
   { name: "Home", type: "expense" },
@@ -249,11 +250,18 @@ export default function Categories() {
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="text-[11px] font-medium text-white/80">
-              Total {activeTab === "expense" ? "Expenses" : "Income"}
-            </p>
-            <p className="text-lg font-extrabold">
-              {formatCurrency(totalTabAmount)}
+            <div className="flex items-center sm:justify-end gap-1.5">
+              <p className="text-[11px] font-medium text-white/80">
+                Total {activeTab === "expense" ? "Expenses" : "Income"}
+              </p>
+              <FlowBadge type={activeTab} surface="dark" />
+            </div>
+            <p
+              className={`mt-0.5 text-lg font-extrabold ${
+                activeTab === "expense" ? "text-rose-300" : "text-emerald-300"
+              }`}
+            >
+              {formatSignedCurrency(totalTabAmount, activeTab)}
             </p>
           </div>
         </div>
@@ -365,15 +373,18 @@ export default function Categories() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`text-base sm:text-lg font-extrabold ${
-                            activeTab === "expense"
-                              ? "text-[#E53935]"
-                              : "text-[#10B981]"
-                          }`}
-                        >
-                          {formatCurrency(cat.stats.total)}
-                        </span>
+                        <div className="flex flex-col items-end gap-1 text-right">
+                          <span
+                            className={`text-base sm:text-lg font-extrabold whitespace-nowrap ${
+                              activeTab === "expense"
+                                ? "text-[#E53935]"
+                                : "text-[#10B981]"
+                            }`}
+                          >
+                            {formatSignedCurrency(cat.stats.total, activeTab)}
+                          </span>
+                          <FlowBadge type={activeTab} />
+                        </div>
                         {!cat.is_default ? (
                           <button
                             type="button"

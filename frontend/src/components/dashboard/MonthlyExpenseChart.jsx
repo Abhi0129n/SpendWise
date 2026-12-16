@@ -1,10 +1,24 @@
 import { TrendingDown, TrendingUp } from "lucide-react";
-import { formatCurrency } from "../../utils/currencyFormatter";
+import {
+  formatCurrency,
+  formatSignedCurrency,
+} from "../../utils/currencyFormatter";
+import FlowBadge from "../common/FlowBadge";
 
 function formatRatioAmount(value, currency = "INR") {
-  const num = Number(value) || 0;
+  const num = Math.abs(Number(value) || 0);
   const hasDecimals = Math.abs(num % 1) > 0.001;
   return formatCurrency(num, {
+    currency,
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  });
+}
+
+function formatSignedRatioAmount(value, direction, currency = "INR") {
+  const num = Math.abs(Number(value) || 0);
+  const hasDecimals = Math.abs(num % 1) > 0.001;
+  return formatSignedCurrency(num, direction, {
     currency,
     minimumFractionDigits: hasDecimals ? 2 : 0,
     maximumFractionDigits: hasDecimals ? 2 : 0,
@@ -46,13 +60,15 @@ export default function MonthlyExpenseChart({
 
         {/* Rupee Labels Above Progress Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
-          <div className="flex items-center gap-1.5 text-[#10B981]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[#10B981]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
-            <span>Money In: {formatRatioAmount(income, currency)}</span>
+            <span>Money In: {formatSignedRatioAmount(income, "income", currency)}</span>
+            <FlowBadge type="income" />
           </div>
-          <div className="flex items-center gap-1.5 text-[#ef4444]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[#ef4444]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-            <span>Money Out: {formatRatioAmount(expense, currency)}</span>
+            <span>Money Out: {formatSignedRatioAmount(expense, "expense", currency)}</span>
+            <FlowBadge type="expense" />
           </div>
         </div>
 

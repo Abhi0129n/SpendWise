@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight } from "lucide-react";
-import { formatCurrency } from "../../utils/currencyFormatter";
+import { ChevronRight } from "lucide-react";
+import { formatSignedCurrency } from "../../utils/currencyFormatter";
 import { formatDate } from "../../utils/dateFormatter";
 import CategoryIcon from "../common/CategoryIcon";
+import FlowBadge from "../common/FlowBadge";
 
 export default function RecentTransactions({
   transactions = [],
@@ -68,29 +69,19 @@ export default function RecentTransactions({
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right">
+                <div className="shrink-0 flex flex-col items-end gap-1 text-right">
                   <p
                     className={`text-sm font-bold whitespace-nowrap ${
                       isIncome ? "text-[#10B981]" : "text-[#E53935]"
                     }`}
                   >
-                    {isIncome ? "+" : "-"}
-                    {formatCurrency(tx.amount, {
-                      currency: tx.currency || "INR",
-                    })}
-                  </p>
-                  <span
-                    className={`mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold capitalize ${
-                      isIncome ? "text-[#10B981]" : "text-[#E53935]/85"
-                    }`}
-                  >
-                    {isIncome ? (
-                      <ArrowDownLeft className="h-3 w-3" />
-                    ) : (
-                      <ArrowUpRight className="h-3 w-3" />
+                    {formatSignedCurrency(
+                      tx.amount,
+                      isIncome ? "income" : "expense",
+                      { currency: tx.currency || "INR" }
                     )}
-                    {tx.type}
-                  </span>
+                  </p>
+                  <FlowBadge type={isIncome ? "income" : "expense"} />
                 </div>
               </div>
             );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import ErrorMessage from "../components/common/ErrorMessage";
+import FlowBadge from "../components/common/FlowBadge";
 import TransactionFilters from "../components/transactions/TransactionFilters";
 import TransactionForm from "../components/transactions/TransactionForm";
 import TransactionTable from "../components/transactions/TransactionTable";
@@ -12,7 +13,7 @@ import {
   getTransactions,
   updateTransaction,
 } from "../services/transactionService";
-import { formatCurrency } from "../utils/currencyFormatter";
+import { formatSignedCurrency } from "../utils/currencyFormatter";
 
 const INITIAL_FILTERS = {
   search: "",
@@ -163,15 +164,21 @@ export default function Transactions() {
 
         <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-2xl bg-white/10 p-3.5 backdrop-blur-xs border border-white/15">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-white/80">Income</p>
+            <div className="flex flex-wrap items-center gap-1">
+              <p className="text-[11px] font-medium text-white/80">Income</p>
+              <FlowBadge type="income" surface="dark" className="hidden sm:inline-flex" />
+            </div>
             <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#34D399] truncate">
-              +{formatCurrency(summaryTotals.income)}
+              {formatSignedCurrency(summaryTotals.income, "income")}
             </p>
           </div>
           <div className="min-w-0 border-l border-white/20 pl-2.5 sm:pl-4">
-            <p className="text-[11px] font-medium text-white/80">Expenses</p>
+            <div className="flex flex-wrap items-center gap-1">
+              <p className="text-[11px] font-medium text-white/80">Expenses</p>
+              <FlowBadge type="expense" surface="dark" className="hidden sm:inline-flex" />
+            </div>
             <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#FF8A80] truncate">
-              -{formatCurrency(summaryTotals.expense)}
+              {formatSignedCurrency(summaryTotals.expense, "expense")}
             </p>
           </div>
           <div className="min-w-0 border-l border-white/20 pl-2.5 sm:pl-4">

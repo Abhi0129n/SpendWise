@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Calendar,
-  ChevronRight,
-} from "lucide-react";
+import { Calendar, ChevronRight } from "lucide-react";
 import BudgetProgress from "../components/budgets/BudgetProgress";
 import BrandLogo from "../components/common/BrandLogo";
 import ErrorMessage from "../components/common/ErrorMessage";
+import FlowBadge from "../components/common/FlowBadge";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import CategoryPieChart from "../components/dashboard/CategoryPieChart";
 import MonthlyExpenseChart from "../components/dashboard/MonthlyExpenseChart";
@@ -18,10 +14,13 @@ import { extractApiError } from "../services/api";
 import { getBudgets } from "../services/budgetService";
 import { getDashboardSummary } from "../services/dashboardService";
 import { getCategories } from "../services/transactionService";
-import { formatCurrency } from "../utils/currencyFormatter";
+import {
+  formatCurrency,
+  formatSignedCurrency,
+} from "../utils/currencyFormatter";
 import { getCurrentMonthISO } from "../utils/dateFormatter";
 
-function ContactlessIcon({ className = "h-6 w-6" }) {
+function ContactlessIcon({ className = "h-5 w-5" }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -37,6 +36,17 @@ function ContactlessIcon({ className = "h-6 w-6" }) {
       <path d="M14.5 18.5a10 10 0 0 0 0-13" />
     </svg>
   );
+}
+
+function formatMonthPill(monthStr, monthStyle = "long") {
+  if (!monthStr) return "";
+  const [y, m] = monthStr.split("-");
+  const dateObj = new Date(Number(y), Number(m) - 1, 1);
+  if (Number.isNaN(dateObj.getTime())) return monthStr;
+  return dateObj.toLocaleDateString("en-IN", {
+    month: monthStyle,
+    year: "numeric",
+  });
 }
 
 export default function Dashboard() {
@@ -93,27 +103,23 @@ export default function Dashboard() {
   const netBalance = Number(summary?.net_savings ?? 0);
   const totalIncome = Number(summary?.total_income ?? 0);
   const totalExpense = Number(summary?.total_expense ?? 0);
+  const isDeficit = netBalance < 0;
+
+  const shortMonthLabel = formatMonthPill(month, "short");
+  const fullMonthLabel = formatMonthPill(month, "long");
 
   return (
     <div className="space-y-5">
       {/* Physical Credit-Card / Smart Wallet Hero Balance Card */}
       <section className="sw-credit-card-gradient relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-xl border border-white/15">
-        {/* Subtle card texture & ambient glow */}
+        {/* Crisp card texture without blurry glows */}
         <div
-          className="sw-card-texture pointer-events-none absolute inset-0 opacity-60"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-emerald-400/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -left-14 -bottom-14 h-40 w-40 rounded-full bg-emerald-500/15 blur-3xl"
+          className="sw-card-texture pointer-events-none absolute inset-0 opacity-45"
           aria-hidden="true"
         />
 
-        {/* Top Row: SpendWise Emblem (top-left) & Month Pill + NFC Icon (top-right) */}
-        <div className="relative flex items-center justify-between gap-3">
+        {/* Top Row: SpendWise Emblem (top-left) & Crisp Month Pill + NFC Icon (top-right) */}
+        <div className="relative flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo size="sm" className="ring-1 ring-white/25 shadow-sm" />
             <div className="leading-tight min-w-0">
@@ -126,23 +132,27 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <label htmlFor="dashboard-month" className="sr-only">
-              Select Month
-            </label>
-            <div className="relative flex items-center">
+          <div className="flex items-center gap-2 shrink-0">
+            <label
+              htmlFor="dashboard-month"
+              className="relative inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white whitespace-nowrap hover:bg-white/15 transition-colors cursor-pointer"
+            >
               <Calendar
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-emerald-300"
+                className="h-3.5 w-3.5 text-emerald-300 shrink-0"
                 aria-hidden="true"
               />
+              <span className="sm:hidden">{shortMonthLabel}</span>
+              <span className="hidden sm:inline">{fullMonthLabel}</span>
               <input
                 id="dashboard-month"
                 type="month"
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                className="rounded-full border border-white/20 bg-white/10 py-1 pl-7 pr-2.5 text-[11px] font-semibold text-white backdrop-blur-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/70 [color-scheme:dark]"
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                aria-label="Select month"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0 [color-scheme:dark]"
               />
-            </div>
+            </label>
 
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-emerald-200/90">
               <ContactlessIcon className="h-5 w-5" />
@@ -150,15 +160,37 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Middle Row: NET BALANCE & Cardholder Name */}
+        {/* Middle Row: NET BALANCE + Deficit/Surplus Badge & Cardholder Name */}
         <div className="relative mt-6 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">
-              NET BALANCE
-            </p>
-            <p className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">
+                NET BALANCE
+              </p>
+              {summary ? (
+                isDeficit ? (
+                  <span className="inline-flex items-center rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                    Deficit
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                    Surplus
+                  </span>
+                )
+              ) : null}
+            </div>
+
+            <p
+              className={`mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight ${
+                summary && isDeficit ? "text-rose-400" : "text-white"
+              }`}
+            >
               {summary
-                ? formatCurrency(netBalance, { currency: userCurrency })
+                ? isDeficit
+                  ? formatSignedCurrency(netBalance, "minus", {
+                      currency: userCurrency,
+                    })
+                  : formatCurrency(netBalance, { currency: userCurrency })
                 : "—"}
             </p>
           </div>
@@ -173,32 +205,32 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Bottom Edge: Total Income & Total Expense */}
+        {/* Bottom Edge: Total Income (+₹ Inflow) & Total Expense (-₹ Outflow) */}
         <div className="relative mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-3.5">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
-              <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
-                <ArrowDownLeft className="h-3 w-3" />
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
               <span>Total Income</span>
+              <FlowBadge type="income" surface="dark" />
             </div>
             <p className="mt-1 text-base sm:text-lg font-bold text-emerald-300 truncate">
               {summary
-                ? formatCurrency(totalIncome, { currency: userCurrency })
+                ? formatSignedCurrency(totalIncome, "income", {
+                    currency: userCurrency,
+                  })
                 : "—"}
             </p>
           </div>
 
           <div className="min-w-0 border-l border-white/15 pl-4">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
-              <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-rose-400/20 text-rose-300">
-                <ArrowUpRight className="h-3 w-3" />
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/75">
               <span>Total Expense</span>
+              <FlowBadge type="expense" surface="dark" />
             </div>
             <p className="mt-1 text-base sm:text-lg font-bold text-rose-300 truncate">
               {summary
-                ? formatCurrency(totalExpense, { currency: userCurrency })
+                ? formatSignedCurrency(totalExpense, "expense", {
+                    currency: userCurrency,
+                  })
                 : "—"}
             </p>
           </div>

@@ -1,7 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
-import { formatCurrency } from "../../utils/currencyFormatter";
+import { formatSignedCurrency } from "../../utils/currencyFormatter";
 import { formatDate } from "../../utils/dateFormatter";
 import CategoryIcon from "../common/CategoryIcon";
+import FlowBadge from "../common/FlowBadge";
 import LoadingSpinner from "../common/LoadingSpinner";
 
 function groupTransactionsByDate(transactions) {
@@ -94,24 +95,19 @@ export default function TransactionTable({
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                      <div className="text-right">
+                      <div className="flex flex-col items-end gap-1 text-right">
                         <p
                           className={`text-sm font-bold whitespace-nowrap ${
                             isIncome ? "text-[#10B981]" : "text-[#E53935]"
                           }`}
                         >
-                          {isIncome ? "+" : "-"}
-                          {formatCurrency(tx.amount, {
-                            currency: tx.currency || "INR",
-                          })}
+                          {formatSignedCurrency(
+                            tx.amount,
+                            isIncome ? "income" : "expense",
+                            { currency: tx.currency || "INR" }
+                          )}
                         </p>
-                        <span
-                          className={`block text-[11px] font-medium capitalize ${
-                            isIncome ? "text-[#10B981]" : "text-[#E53935]/80"
-                          }`}
-                        >
-                          {tx.type}
-                        </span>
+                        <FlowBadge type={isIncome ? "income" : "expense"} />
                       </div>
 
                       <div className="flex items-center gap-1">
