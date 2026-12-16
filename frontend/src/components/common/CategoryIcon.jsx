@@ -18,19 +18,19 @@ import {
 
 const CATEGORY_STYLE_RULES = [
   { match: ["shop", "retail", "cloth", "fashion"], icon: ShoppingBag, color: "#2864F0" },
-  { match: ["home", "house", "rent", "housing"], icon: Home, color: "#20B887" },
-  { match: ["food", "drink", "dining", "grocer", "restaurant", "cafe"], icon: UtensilsCrossed, color: "#F05A36" },
+  { match: ["home", "house", "rent", "housing"], icon: Home, color: "#10B981" },
+  { match: ["food", "drink", "dining", "grocer", "restaurant", "cafe"], icon: UtensilsCrossed, color: "#F97316" },
   { match: ["trip", "travel", "flight", "vacation", "hotel"], icon: Plane, color: "#9847E8" },
   { match: ["transport", "commute", "fuel", "cab", "uber", "metro", "auto"], icon: Car, color: "#F2B51D" },
   { match: ["health", "beauty", "medical", "pharma", "doctor", "care"], icon: HeartPulse, color: "#16A34A" },
   { match: ["sport", "fitness", "gym"], icon: Dumbbell, color: "#39BBD6" },
   { match: ["kid", "child", "baby", "family"], icon: Baby, color: "#4B5563" },
-  { match: ["educat", "school", "course", "book", "tuition"], icon: GraduationCap, color: "#4F46E5" },
+  { match: ["educat", "school", "course", "book", "tuition"], icon: GraduationCap, color: "#6366F1" },
   { match: ["entertain", "movie", "music", "stream", "game"], icon: Film, color: "#EC4899" },
   { match: ["bill", "utilit", "electric", "water", "internet", "phone"], icon: Receipt, color: "#0EA5E9" },
-  { match: ["salary", "payroll", "wage"], icon: Wallet, color: "#20B887" },
+  { match: ["salary", "payroll", "wage"], icon: Wallet, color: "#10B981" },
   { match: ["freelance", "business", "consult"], icon: Briefcase, color: "#2864F0" },
-  { match: ["invest", "dividend", "interest", "return"], icon: TrendingUp, color: "#20B887" },
+  { match: ["invest", "dividend", "interest", "return"], icon: TrendingUp, color: "#10B981" },
 ];
 
 export function resolveCategoryMeta(name = "", customColor = null) {

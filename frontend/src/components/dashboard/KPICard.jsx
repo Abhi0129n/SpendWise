@@ -2,19 +2,19 @@ import { formatCurrency } from "../../utils/currencyFormatter";
 
 const VARIANT_STYLES = {
   income: {
-    iconWrap: "bg-[#20B887]/15 text-[#20B887]",
-    amount: "text-[#20B887]",
-    dot: "bg-[#20B887]",
+    iconWrap: "bg-[#10B981]/15 text-[#10B981]",
+    amount: "text-[#10B981]",
+    dot: "bg-[#10B981]",
   },
   expense: {
-    iconWrap: "bg-[#F05A36]/15 text-[#F05A36]",
-    amount: "text-[#F05A36]",
-    dot: "bg-[#F05A36]",
+    iconWrap: "bg-[#E53935]/15 text-[#E53935]",
+    amount: "text-[#E53935]",
+    dot: "bg-[#E53935]",
   },
   savings: {
-    iconWrap: "bg-[#2864F0]/15 text-[#2864F0]",
-    amount: "text-[#202633] dark:text-white",
-    dot: "bg-[#2864F0]",
+    iconWrap: "bg-[#10B981]/15 text-[#10B981]",
+    amount: "text-[#16253B] dark:text-white",
+    dot: "bg-[#10B981]",
   },
 };
 
@@ -34,7 +34,7 @@ export default function KPICard({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${styles.dot}`} />
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#8A93A2] dark:text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
               {title}
             </p>
           </div>
@@ -53,7 +53,7 @@ export default function KPICard({
         ) : null}
       </div>
       {subtitle ? (
-        <p className="mt-2.5 text-xs font-medium text-[#8A93A2] dark:text-slate-400">
+        <p className="mt-2.5 text-xs font-medium text-[#64748B] dark:text-slate-400">
           {subtitle}
         </p>
       ) : null}

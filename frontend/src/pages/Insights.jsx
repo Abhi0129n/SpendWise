@@ -112,14 +112,14 @@ export default function Insights() {
           <div>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#20B887]/15 text-[#20B887]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#10B981]/15 text-[#10B981]">
                   <Lightbulb className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                  <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                     Smart Recommendations &amp; Savings Tips
                   </h3>
-                  <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
                     Personalized action items from ML clustering
                   </p>
                 </div>
@@ -129,15 +129,15 @@ export default function Insights() {
 
             <div className="mt-5 space-y-3">
               <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 p-4 flex items-center gap-3">
-                <PiggyBank className="h-5 w-5 text-[#2864F0] shrink-0" />
-                <p className="text-xs sm:text-sm text-[#8A93A2] dark:text-slate-400">
+                <PiggyBank className="h-5 w-5 text-[#10B981] shrink-0" />
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
                   Personalized savings suggestions will appear here once the ML
                   recommendation engine is connected.
                 </p>
               </div>
 
               {warningBudgets.length > 0 ? (
-                <div className="rounded-2xl border border-[#F2B51D]/30 bg-[#F2B51D]/10 p-4 text-xs sm:text-sm text-[#202633] dark:text-amber-200">
+                <div className="rounded-2xl border border-[#F2B51D]/30 bg-[#F2B51D]/10 p-4 text-xs sm:text-sm text-[#16253B] dark:text-amber-200">
                   <strong>Budget Alert:</strong> {warningBudgets.length}{" "}
                   {warningBudgets.length === 1 ? "category has" : "categories have"}{" "}
                   reached your configured alert threshold this month.
@@ -146,7 +146,7 @@ export default function Insights() {
             </div>
           </div>
 
-          <p className="mt-4 text-xs text-[#8A93A2]">
+          <p className="mt-4 text-xs text-[#64748B]">
             No synthetic ML recommendations are generated locally.
           </p>
         </section>
@@ -159,14 +159,14 @@ export default function Insights() {
           <div>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#2864F0]/12 text-[#2864F0]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#10B981]/12 text-[#10B981]">
                   <Tags className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                  <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                     Automatic Expense Categorisation
                   </h3>
-                  <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
                     ML prediction with confidence score &amp; feedback
                   </p>
                 </div>
@@ -176,14 +176,14 @@ export default function Insights() {
 
             <div className="mt-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 p-4 space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#8A93A2]">Predicted Category</span>
-                <span className="font-semibold text-[#202633] dark:text-slate-200">
+                <span className="text-[#64748B]">Predicted Category</span>
+                <span className="font-semibold text-[#16253B] dark:text-slate-200">
                   Awaiting ML service
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#8A93A2]">Confidence Score</span>
-                <span className="font-semibold text-[#202633] dark:text-slate-200">
+                <span className="text-[#64748B]">Confidence Score</span>
+                <span className="font-semibold text-[#16253B] dark:text-slate-200">
                   —
                 </span>
               </div>
@@ -191,13 +191,13 @@ export default function Insights() {
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
-            <p className="text-xs text-[#8A93A2]">
+            <p className="text-xs text-[#64748B]">
               Feedback improves future categorisation accuracy.
             </p>
             <button
               type="button"
               disabled
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-[#8A93A2] cursor-not-allowed"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-[#64748B] cursor-not-allowed"
             >
               <Check className="h-3.5 w-3.5" />
               Correct Category
@@ -210,14 +210,14 @@ export default function Insights() {
           <div>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F05A36]/12 text-[#F05A36]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E53935]/12 text-[#E53935]">
                   <AlertOctagon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                  <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                     Unusual Spending Alerts
                   </h3>
-                  <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+                  <p className="text-xs text-[#64748B] dark:text-slate-400">
                     Anomaly detection with reason codes
                   </p>
                 </div>
@@ -227,14 +227,14 @@ export default function Insights() {
 
             <div className="mt-5 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 p-4 space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#8A93A2]">Detected Alerts</span>
-                <span className="font-semibold text-[#202633] dark:text-slate-200">
+                <span className="text-[#64748B]">Detected Alerts</span>
+                <span className="font-semibold text-[#16253B] dark:text-slate-200">
                   No alerts yet
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#8A93A2]">Anomaly Reason Codes</span>
-                <span className="font-semibold text-[#202633] dark:text-slate-200">
+                <span className="text-[#64748B]">Anomaly Reason Codes</span>
+                <span className="font-semibold text-[#16253B] dark:text-slate-200">
                   —
                 </span>
               </div>
@@ -242,13 +242,13 @@ export default function Insights() {
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
-            <p className="text-xs text-[#8A93A2]">
+            <p className="text-xs text-[#64748B]">
               Highlights unusual amount or category spikes.
             </p>
             <button
               type="button"
               disabled
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-[#8A93A2] cursor-not-allowed"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-[#64748B] cursor-not-allowed"
             >
               Dismiss Alert
             </button>
@@ -259,14 +259,14 @@ export default function Insights() {
         <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#20B887]/12 text-[#20B887]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#10B981]/12 text-[#10B981]">
                 <TrendingUp className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                   Next-Month Expenditure Forecast
                 </h3>
-                <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Time-series projection &amp; confidence interval
                 </p>
               </div>
@@ -276,16 +276,16 @@ export default function Insights() {
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 p-4">
-              <p className="text-xs font-medium text-[#8A93A2]">
+              <p className="text-xs font-medium text-[#64748B]">
                 Projected Next-Month Spend
               </p>
-              <p className="mt-1.5 text-lg font-bold text-[#8A93A2]">—</p>
+              <p className="mt-1.5 text-lg font-bold text-[#64748B]">—</p>
             </div>
             <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 p-4">
-              <p className="text-xs font-medium text-[#8A93A2]">
+              <p className="text-xs font-medium text-[#64748B]">
                 Forecast Confidence Range
               </p>
-              <p className="mt-1.5 text-lg font-bold text-[#8A93A2]">—</p>
+              <p className="mt-1.5 text-lg font-bold text-[#64748B]">—</p>
             </div>
           </div>
         </section>
@@ -298,10 +298,10 @@ export default function Insights() {
                 <BarChart3 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                   SHAP Feature-Impact Visualisation
                 </h3>
-                <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Transparent factor attribution for ML predictions
                 </p>
               </div>
@@ -310,11 +310,11 @@ export default function Insights() {
           </div>
 
           <div className="mt-5 flex h-36 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 px-4 text-center">
-            <Activity className="h-7 w-7 text-[#8A93A2]/50 mb-2" />
-            <p className="text-sm font-semibold text-[#202633] dark:text-slate-200">
+            <Activity className="h-7 w-7 text-[#64748B]/50 mb-2" />
+            <p className="text-sm font-semibold text-[#16253B] dark:text-slate-200">
               SHAP feature-impact chart will appear here
             </p>
-            <p className="mt-1 text-xs text-[#8A93A2]">
+            <p className="mt-1 text-xs text-[#64748B]">
               Pending live SHAP explainability API integration.
             </p>
           </div>

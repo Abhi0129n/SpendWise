@@ -101,7 +101,7 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-add-tx-title"
@@ -147,8 +147,8 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
               onClick={() => handleTypeChange("expense")}
               className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
                 type === "expense"
-                  ? "bg-[#F05A36] text-white shadow-xs"
-                  : "text-[#8A93A2] hover:text-[#202633] dark:hover:text-white"
+                  ? "bg-[#E53935] text-white shadow-xs"
+                  : "text-[#64748B] hover:text-[#16253B] dark:hover:text-white"
               }`}
             >
               Expense
@@ -158,8 +158,8 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
               onClick={() => handleTypeChange("income")}
               className={`rounded-xl py-2.5 text-sm font-semibold transition-all ${
                 type === "income"
-                  ? "bg-[#20B887] text-white shadow-xs"
-                  : "text-[#8A93A2] hover:text-[#202633] dark:hover:text-white"
+                  ? "bg-[#10B981] text-white shadow-xs"
+                  : "text-[#64748B] hover:text-[#16253B] dark:hover:text-white"
               }`}
             >
               Income
@@ -170,7 +170,7 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
             <div>
               <label
                 htmlFor="quick-amount"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5"
               >
                 Amount (₹)
               </label>
@@ -185,17 +185,17 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
                   setFieldErrors((p) => ({ ...p, amount: "" }));
                 }}
                 placeholder="0.00"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-base font-bold text-[#202633] dark:text-white focus:border-[#2864F0] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2864F0]/20"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-base font-bold text-[#16253B] dark:text-white focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
               />
               {fieldErrors.amount ? (
-                <p className="mt-1 text-xs text-[#F05A36]">{fieldErrors.amount}</p>
+                <p className="mt-1 text-xs text-[#E53935]">{fieldErrors.amount}</p>
               ) : null}
             </div>
 
             <div>
               <label
                 htmlFor="quick-date"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5"
               >
                 Date
               </label>
@@ -207,21 +207,20 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
                   setTransactionDate(e.target.value);
                   setFieldErrors((p) => ({ ...p, transaction_date: "" }));
                 }}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-medium text-[#202633] dark:text-white focus:border-[#2864F0] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2864F0]/20"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-medium text-[#16253B] dark:text-white focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
               />
               {fieldErrors.transaction_date ? (
-                <p className="mt-1 text-xs text-[#F05A36]">
+                <p className="mt-1 text-xs text-[#E53935]">
                   {fieldErrors.transaction_date}
                 </p>
               ) : null}
             </div>
           </div>
 
-          {/* Category Visual Picker */}
           <div>
             <label
               htmlFor="quick-category"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5"
             >
               Category
             </label>
@@ -239,12 +238,12 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
                       }}
                       className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 text-center transition-all active:scale-95 ${
                         selected
-                          ? "border-[#2864F0] bg-[#2864F0]/8 ring-2 ring-[#2864F0]/20"
+                          ? "border-[#10B981] bg-[#10B981]/10 ring-2 ring-[#10B981]/25"
                           : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-slate-300"
                       }`}
                     >
                       <CategoryIcon name={cat.name} color={cat.color} size="sm" />
-                      <span className="w-full truncate text-[11px] font-semibold text-[#202633] dark:text-slate-200">
+                      <span className="w-full truncate text-[11px] font-semibold text-[#16253B] dark:text-slate-200">
                         {cat.name}
                       </span>
                     </button>
@@ -262,7 +261,7 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
               </select>
             )}
             {fieldErrors.category_id ? (
-              <p className="mt-1 text-xs text-[#F05A36]">
+              <p className="mt-1 text-xs text-[#E53935]">
                 {fieldErrors.category_id}
               </p>
             ) : null}
@@ -271,7 +270,7 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
           <div>
             <label
               htmlFor="quick-description"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5"
             >
               Description
             </label>
@@ -284,10 +283,10 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
                 setFieldErrors((p) => ({ ...p, description: "" }));
               }}
               placeholder="e.g., Groceries, Coffee, Salary"
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:border-[#2864F0] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2864F0]/20"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#16253B] dark:text-white focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
             />
             {fieldErrors.description ? (
-              <p className="mt-1 text-xs text-[#F05A36]">
+              <p className="mt-1 text-xs text-[#E53935]">
                 {fieldErrors.description}
               </p>
             ) : null}
@@ -296,7 +295,7 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
           <div>
             <label
               htmlFor="quick-notes"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5"
             >
               Notes <span className="font-normal">(optional)</span>
             </label>
@@ -306,14 +305,14 @@ export default function QuickAddTransactionModal({ isOpen, onClose }) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any extra context"
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#202633] dark:text-white focus:border-[#2864F0] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2864F0]/20"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-[#16253B] dark:text-white focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2864F0] py-3 text-sm font-bold text-white shadow-md shadow-[#2864F0]/30 hover:bg-[#3978F6] active:scale-[0.99] disabled:opacity-60 transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#10B981] py-3 text-sm font-bold text-white shadow-md shadow-[#10B981]/30 hover:bg-[#059669] active:scale-[0.99] disabled:opacity-60 transition-all"
           >
             {isSubmitting ? "Saving Transaction..." : "Save Transaction"}
           </button>

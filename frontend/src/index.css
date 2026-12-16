@@ -3,17 +3,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --sw-primary: #2864f0;
-  --sw-secondary: #3978f6;
-  --sw-green: #20b887;
-  --sw-orange: #f05a36;
-  --sw-purple: #9847e8;
-  --sw-yellow: #f2b51d;
-  --sw-cyan: #39bbd6;
+  --sw-primary: #10b981;
+  --sw-primary-hover: #059669;
+  --sw-primary-light: #34d399;
+  --sw-secondary: #0f172a;
+  --sw-secondary-surface: #16253b;
+  --sw-income: #10b981;
+  --sw-expense: #e53935;
+  --sw-destructive: #e53935;
+  --sw-warning: #f2b51d;
   --sw-bg: #f5f7fa;
   --sw-card: #ffffff;
-  --sw-text: #202633;
-  --sw-text-muted: #8a93a2;
+  --sw-text: #16253b;
+  --sw-text-muted: #64748b;
 }
 
 @layer base {
@@ -22,8 +24,8 @@
     margin: 0;
     padding: 0;
     overflow-x: hidden;
-    background-color: #f5f7fa;
-    color: #202633;
+    background-color: var(--sw-bg);
+    color: var(--sw-text);
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
       Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -42,8 +44,13 @@
   }
 }
 
+/* Logo-derived Deep Navy + Emerald Green Gradients */
 .sw-gradient-header {
-  background: linear-gradient(135deg, #2864f0 0%, #3978f6 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #16253b 58%, #0d5c46 100%);
+}
+
+.sw-credit-card-gradient {
+  background: linear-gradient(135deg, #0f172a 0%, #16253b 48%, #0a6b4e 100%);
 }
 
 @keyframes sw-fade-up {
@@ -57,6 +64,36 @@
   }
 }
 
+@keyframes sw-slide-in-right {
+  from {
+    opacity: 0.45;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sw-slide-in-left {
+  from {
+    opacity: 0.45;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .animate-sw-fade-up {
   animation: sw-fade-up 0.22s ease-out both;
+}
+
+.animate-sw-slide-right {
+  animation: sw-slide-in-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sw-slide-left {
+  animation: sw-slide-in-left 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

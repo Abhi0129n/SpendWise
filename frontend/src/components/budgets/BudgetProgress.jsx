@@ -10,13 +10,13 @@ export default function BudgetProgress({ budget, category, compact = false }) {
   const isExceeded = percentageUsed >= 100;
   const isWarning = percentageUsed >= 80 && percentageUsed < 100;
 
-  let barColor = "#20B887";
-  let badgeClass = "bg-[#20B887]/12 text-[#168762] dark:text-emerald-300";
+  let barColor = "#10B981";
+  let badgeClass = "bg-[#10B981]/12 text-[#059669] dark:text-emerald-300";
   let statusText = "On Track";
 
   if (isExceeded) {
-    barColor = "#F05A36";
-    badgeClass = "bg-[#F05A36]/12 text-[#F05A36]";
+    barColor = "#E53935";
+    badgeClass = "bg-[#E53935]/12 text-[#E53935]";
     statusText = "Over Budget";
   } else if (isWarning) {
     barColor = "#F2B51D";
@@ -92,8 +92,8 @@ export default function BudgetProgress({ budget, category, compact = false }) {
           </p>
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] text-[#8A93A2]">Spent</p>
-          <p className="mt-0.5 font-bold text-[#F05A36] truncate">
+          <p className="text-[11px] text-[#64748B]">Spent</p>
+          <p className="mt-0.5 font-bold text-[#E53935] truncate">
             {formatCurrency(budget.spent_amount, {
               minimumFractionDigits: 0,
               maximumFractionDigits: 0,
@@ -101,12 +101,12 @@ export default function BudgetProgress({ budget, category, compact = false }) {
           </p>
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] text-[#8A93A2]">Remaining</p>
+          <p className="text-[11px] text-[#64748B]">Remaining</p>
           <p
             className={`mt-0.5 font-bold truncate ${
               Number(budget.remaining_amount) < 0
-                ? "text-[#F05A36]"
-                : "text-[#20B887]"
+                ? "text-[#E53935]"
+                : "text-[#10B981]"
             }`}
           >
             {formatCurrency(budget.remaining_amount, {

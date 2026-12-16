@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Bell,
@@ -14,6 +14,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../hooks/useTheme";
 import { formatDate } from "../utils/dateFormatter";
@@ -42,16 +43,16 @@ function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="flex items-start gap-3 min-w-0">
         {Icon ? (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#2864F0]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#10B981]">
             <Icon className="h-4 w-4" />
           </div>
         ) : null}
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#202633] dark:text-white">
+          <p className="text-sm font-semibold text-[#16253B] dark:text-white">
             {label}
           </p>
           {description ? (
-            <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
               {description}
             </p>
           ) : null}
@@ -64,7 +65,7 @@ function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-          checked ? "bg-[#2864F0]" : "bg-slate-300 dark:bg-slate-700"
+          checked ? "bg-[#10B981]" : "bg-slate-300 dark:bg-slate-700"
         }`}
       >
         <span
@@ -81,6 +82,7 @@ export default function Settings() {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [prefs, setPrefs] = useState(() =>
     loadPreferences(user?.currency || "INR")
@@ -90,14 +92,25 @@ export default function Settings() {
   const [feedback, setFeedback] = useState("");
   const [backendNotice, setBackendNotice] = useState("");
 
-  // Password UI state (honest backend-pending notice)
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
   // Two-step Delete Account Confirmation UI
-  const [deleteStep, setDeleteStep] = useState(0); // 0 = closed, 1 = warning, 2 = final confirmation
+  const [deleteStep, setDeleteStep] = useState(0);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleteNotice, setDeleteNotice] = useState("");
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace("#", "");
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [location.hash]);
 
   const initials = (user?.full_name || user?.email || "U")
     .split(" ")
@@ -145,18 +158,22 @@ export default function Settings() {
     );
   };
 
-  const handleLogout = () => {
+  const handleConfirmLogout = () => {
+    setLogoutConfirmOpen(false);
     logout();
     navigate("/login", { replace: true });
   };
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
-      {/* Blue Gradient Profile Header */}
-      <section className="sw-gradient-header rounded-3xl p-5 sm:p-6 text-white shadow-md">
+      {/* Profile Header */}
+      <section
+        id="profile"
+        className="sw-gradient-header rounded-3xl p-5 sm:p-6 text-white shadow-md"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-extrabold text-[#2864F0] shadow-sm">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#10B981] text-xl font-extrabold text-white shadow-sm">
               {initials}
             </div>
             <div className="min-w-0">
@@ -176,7 +193,7 @@ export default function Settings() {
           <button
             type="button"
             onClick={() => setEditingProfile((prev) => !prev)}
-            className="self-start sm:self-auto rounded-2xl bg-white/15 hover:bg-white/25 px-4 py-2 text-xs font-bold text-white border border-white/20 transition-colors"
+            className="self-start sm:self-auto rounded-2xl bg-[#10B981] hover:bg-[#059669] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
           >
             {editingProfile ? "Close Editor" : "Edit Profile"}
           </button>
@@ -184,28 +201,43 @@ export default function Settings() {
       </section>
 
       {feedback ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-[#20B887]/30 bg-[#20B887]/10 px-4 py-3 text-sm font-semibold text-[#13855f] dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20B887]" />
+        <div className="flex items-center gap-2 rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-sm font-semibold text-[#059669] dark:text-emerald-300">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{feedback}</span>
         </div>
       ) : null}
 
       {backendNotice ? (
-        <div className="rounded-2xl border border-[#2864F0]/30 bg-[#2864F0]/10 px-4 py-3 text-xs sm:text-sm text-[#2864F0] dark:text-blue-300">
+        <div className="rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-xs sm:text-sm text-[#059669] dark:text-emerald-300">
           {backendNotice}
         </div>
       ) : null}
 
-      {/* Profile / Account Info */}
-      {editingProfile ? (
-        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
-          <h2 className="text-base font-bold text-[#202633] dark:text-white mb-3">
-            Edit Personal Information
+      {/* Personal Information */}
+      <section
+        id="personal-info"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-bold text-[#16253B] dark:text-white">
+            Personal Information
           </h2>
+          {!editingProfile ? (
+            <button
+              type="button"
+              onClick={() => setEditingProfile(true)}
+              className="text-xs font-bold text-[#10B981] hover:underline"
+            >
+              Edit
+            </button>
+          ) : null}
+        </div>
+
+        {editingProfile ? (
           <form onSubmit={handleProfileSave} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5">
                   Full Name
                 </label>
                 <input
@@ -216,31 +248,49 @@ export default function Settings() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#8A93A2] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5">
                   Email Address
                 </label>
                 <input
                   type="email"
                   disabled
                   value={user?.email || ""}
-                  className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 px-3.5 py-2.5 text-sm text-[#8A93A2]"
+                  className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 px-3.5 py-2.5 text-sm text-[#64748B]"
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="rounded-2xl bg-[#2864F0] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3978F6]"
+              className="rounded-2xl bg-[#10B981] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#059669]"
             >
               Save Profile
             </button>
           </form>
-        </section>
-      ) : null}
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div className="rounded-2xl bg-[#F5F7FA] dark:bg-slate-800/60 p-3.5">
+              <p className="text-xs text-[#64748B]">Full Name</p>
+              <p className="mt-0.5 font-semibold text-[#16253B] dark:text-white">
+                {user?.full_name || "SpendWise User"}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[#F5F7FA] dark:bg-slate-800/60 p-3.5">
+              <p className="text-xs text-[#64748B]">Email Address</p>
+              <p className="mt-0.5 font-semibold text-[#16253B] dark:text-white truncate">
+                {user?.email || "—"}
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* App Preferences */}
-      <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
-        <h2 className="text-base font-bold text-[#202633] dark:text-white mb-2">
-          App Preferences
+      <section
+        id="app-preferences"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs"
+      >
+        <h2 className="text-base font-bold text-[#16253B] dark:text-white mb-2">
+          App, Notification &amp; Privacy Settings
         </h2>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <ToggleRow
@@ -267,14 +317,14 @@ export default function Settings() {
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#2864F0]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#10B981]">
                 <Globe className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#202633] dark:text-white">
+                <p className="text-sm font-semibold text-[#16253B] dark:text-white">
                   Language
                 </p>
-                <p className="text-xs text-[#8A93A2]">Display language</p>
+                <p className="text-xs text-[#64748B]">Display language</p>
               </div>
             </div>
             <select
@@ -289,22 +339,25 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Financial Preferences */}
-      <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
-        <h2 className="text-base font-bold text-[#202633] dark:text-white mb-2">
-          Financial Preferences
+      {/* Currency & Financial Preferences */}
+      <section
+        id="financial-preferences"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs"
+      >
+        <h2 className="text-base font-bold text-[#16253B] dark:text-white mb-2">
+          Currency &amp; Financial Preferences
         </h2>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#20B887]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F5F7FA] dark:bg-slate-800 text-[#10B981]">
                 <CreditCard className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#202633] dark:text-white">
+                <p className="text-sm font-semibold text-[#16253B] dark:text-white">
                   Default Currency
                 </p>
-                <p className="text-xs text-[#8A93A2]">
+                <p className="text-xs text-[#64748B]">
                   Used for formatting balances and budgets
                 </p>
               </div>
@@ -322,10 +375,10 @@ export default function Settings() {
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3">
             <div>
-              <p className="text-sm font-semibold text-[#202633] dark:text-white">
+              <p className="text-sm font-semibold text-[#16253B] dark:text-white">
                 Monthly Budget Target (₹)
               </p>
-              <p className="text-xs text-[#8A93A2]">
+              <p className="text-xs text-[#64748B]">
                 Personal reference goal for monthly spending
               </p>
             </div>
@@ -348,23 +401,26 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Account & Security */}
-      <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs space-y-4">
+      {/* Security & Logout */}
+      <section
+        id="security"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs space-y-4"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2864F0]/12 text-[#2864F0]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981]/12 text-[#10B981]">
               <Lock className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#202633] dark:text-white">
-                Account &amp; Security
+              <h2 className="text-base font-bold text-[#16253B] dark:text-white">
+                Security &amp; Change Password
               </h2>
-              <p className="text-xs text-[#8A93A2]">
+              <p className="text-xs text-[#64748B]">
                 Authenticated via active JWT Bearer session
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#20B887]/12 px-2.5 py-1 text-xs font-bold text-[#20B887]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/12 px-2.5 py-1 text-xs font-bold text-[#10B981]">
             <User className="h-3.5 w-3.5" />
             Active
           </span>
@@ -390,7 +446,7 @@ export default function Settings() {
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#2864F0] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3978F6] transition-colors"
+            className="rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#059669] transition-colors"
           >
             Update Password
           </button>
@@ -399,21 +455,21 @@ export default function Settings() {
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-bold text-[#202633] dark:text-white hover:bg-[#F5F7FA] dark:hover:bg-slate-800 transition-colors"
+            onClick={() => setLogoutConfirmOpen(true)}
+            className="inline-flex items-center gap-2 rounded-2xl border border-[#E53935]/30 bg-[#E53935]/8 px-4 py-2.5 text-sm font-bold text-[#E53935] hover:bg-[#E53935]/15 transition-colors"
           >
-            <LogOut className="h-4 w-4 text-[#F05A36]" />
+            <LogOut className="h-4 w-4 text-[#E53935]" />
             Logout of SpendWise
           </button>
         </div>
       </section>
 
       {/* Danger Zone */}
-      <section className="rounded-3xl border border-[#F05A36]/35 bg-[#F05A36]/5 p-5 shadow-xs">
+      <section className="rounded-3xl border border-[#E53935]/35 bg-[#E53935]/6 p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-[#F05A36]">Danger Zone</h2>
-            <p className="mt-0.5 text-xs text-[#8A93A2] dark:text-slate-400">
+            <h2 className="text-base font-bold text-[#E53935]">Danger Zone</h2>
+            <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
               Permanently delete your SpendWise account and associated data.
             </p>
           </div>
@@ -423,7 +479,7 @@ export default function Settings() {
               setDeleteNotice("");
               setDeleteStep(1);
             }}
-            className="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-2xl bg-[#F05A36] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#d94a28] active:scale-95 transition-all"
+            className="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-2xl bg-[#E53935] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#C62828] active:scale-95 transition-all"
           >
             <Trash2 className="h-4 w-4" />
             Delete Account
@@ -431,11 +487,21 @@ export default function Settings() {
         </div>
 
         {deleteNotice ? (
-          <p className="mt-3 rounded-xl bg-white dark:bg-[#131C31] px-3.5 py-2.5 text-xs font-medium text-[#202633] dark:text-slate-200 border border-[#F05A36]/30">
+          <p className="mt-3 rounded-xl bg-white dark:bg-[#131C31] px-3.5 py-2.5 text-xs font-medium text-[#16253B] dark:text-slate-200 border border-[#E53935]/30">
             {deleteNotice}
           </p>
         ) : null}
       </section>
+
+      {/* Logout Confirmation */}
+      <ConfirmDialog
+        isOpen={logoutConfirmOpen}
+        title="Confirm Logout"
+        message="Are you sure you want to log out of SpendWise?"
+        confirmLabel="Logout"
+        onConfirm={handleConfirmLogout}
+        onCancel={() => setLogoutConfirmOpen(false)}
+      />
 
       {/* Two-step Delete Account Confirmation Modal */}
       {deleteStep > 0 ? (
@@ -446,16 +512,16 @@ export default function Settings() {
         >
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C31] p-6 shadow-2xl animate-sw-fade-up">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#F05A36]/15 text-[#F05A36]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E53935]/15 text-[#E53935]">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#202633] dark:text-white">
+                <h3 className="text-base font-bold text-[#16253B] dark:text-white">
                   {deleteStep === 1
                     ? "Delete Account Permanently?"
                     : "Final Confirmation Required"}
                 </h3>
-                <p className="mt-1.5 text-sm text-[#8A93A2] dark:text-slate-400 leading-relaxed">
+                <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400 leading-relaxed">
                   {deleteStep === 1
                     ? "Account deletion is permanent and irreversible. All your transactions, categories, and budgets would be permanently erased."
                     : 'Type "DELETE" below to confirm you understand this action is permanent.'}
@@ -470,7 +536,7 @@ export default function Settings() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder='Type "DELETE" to confirm'
-                  className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-[#202633] dark:text-white focus:border-[#F05A36] focus:outline-none"
+                  className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-[#16253B] dark:text-white focus:border-[#E53935] focus:outline-none"
                 />
               </div>
             ) : null}
@@ -482,7 +548,7 @@ export default function Settings() {
                   setDeleteStep(0);
                   setDeleteConfirmText("");
                 }}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-[#202633] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-[#16253B] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
@@ -490,7 +556,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => setDeleteStep(2)}
-                  className="rounded-xl bg-[#F05A36] px-4 py-2 text-sm font-bold text-white hover:bg-[#d94a28]"
+                  className="rounded-xl bg-[#E53935] px-4 py-2 text-sm font-bold text-white hover:bg-[#C62828]"
                 >
                   Continue
                 </button>
@@ -499,7 +565,7 @@ export default function Settings() {
                   type="button"
                   disabled={deleteConfirmText.trim().toUpperCase() !== "DELETE"}
                   onClick={handleDeleteFinalConfirm}
-                  className="rounded-xl bg-[#F05A36] px-4 py-2 text-sm font-bold text-white hover:bg-[#d94a28] disabled:opacity-40"
+                  className="rounded-xl bg-[#E53935] px-4 py-2 text-sm font-bold text-white hover:bg-[#C62828] disabled:opacity-40"
                 >
                   Confirm Delete
                 </button>

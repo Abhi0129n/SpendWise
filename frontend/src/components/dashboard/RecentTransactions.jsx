@@ -14,16 +14,16 @@ export default function RecentTransactions({
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-[#202633] dark:text-white">
+          <h3 className="text-base font-bold text-[#16253B] dark:text-white">
             Recent Transactions
           </h3>
-          <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
             Latest five entries
           </p>
         </div>
         <Link
           to="/transactions"
-          className="inline-flex items-center gap-1 rounded-xl bg-[#2864F0]/10 px-3 py-1.5 text-xs font-semibold text-[#2864F0] hover:bg-[#2864F0]/15 transition-colors"
+          className="inline-flex items-center gap-1 rounded-xl bg-[#10B981]/12 px-3 py-1.5 text-xs font-bold text-[#059669] dark:text-[#34D399] hover:bg-[#10B981]/20 transition-colors"
         >
           See all
           <ChevronRight className="h-3.5 w-3.5" />
@@ -32,8 +32,8 @@ export default function RecentTransactions({
 
       {latestFive.length === 0 ? (
         <div className="flex h-36 items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-4">
-          <p className="text-sm text-[#8A93A2] dark:text-slate-400">
-            No recent transactions yet. Tap the blue + button to add one.
+          <p className="text-sm text-[#64748B] dark:text-slate-400">
+            No recent transactions yet. Tap the centered + button to add one.
           </p>
         </div>
       ) : (
@@ -48,7 +48,7 @@ export default function RecentTransactions({
             return (
               <div
                 key={tx.id ?? index}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#F5F7FA]/70 dark:bg-slate-800/40 px-3.5 py-3 hover:bg-[#F5F7FA] dark:hover:bg-slate-800/70 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#F5F7FA]/75 dark:bg-slate-800/40 px-3.5 py-3 hover:bg-[#F5F7FA] dark:hover:bg-slate-800/70 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <CategoryIcon
@@ -57,10 +57,10 @@ export default function RecentTransactions({
                     size="md"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#202633] dark:text-white">
+                    <p className="truncate text-sm font-semibold text-[#16253B] dark:text-white">
                       {tx.description || categoryName}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#8A93A2] dark:text-slate-400 truncate">
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#64748B] dark:text-slate-400 truncate">
                       <span>{categoryName}</span>
                       <span>•</span>
                       <span>{formatDate(tx.transaction_date)}</span>
@@ -71,7 +71,7 @@ export default function RecentTransactions({
                 <div className="shrink-0 text-right">
                   <p
                     className={`text-sm font-bold whitespace-nowrap ${
-                      isIncome ? "text-[#20B887]" : "text-[#F05A36]"
+                      isIncome ? "text-[#10B981]" : "text-[#E53935]"
                     }`}
                   >
                     {isIncome ? "+" : "-"}
@@ -81,7 +81,7 @@ export default function RecentTransactions({
                   </p>
                   <span
                     className={`mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold capitalize ${
-                      isIncome ? "text-[#20B887]" : "text-[#8A93A2]"
+                      isIncome ? "text-[#10B981]" : "text-[#E53935]/85"
                     }`}
                   >
                     {isIncome ? (

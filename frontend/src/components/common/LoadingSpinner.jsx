@@ -8,12 +8,12 @@ export default function LoadingSpinner({ size = "md", label = "Loading..." }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-6" role="status">
       <div
-        className={`animate-spin rounded-full border-slate-200 dark:border-slate-700 border-t-[#2864F0] ${
+        className={`animate-spin rounded-full border-slate-200 dark:border-slate-700 border-t-[#10B981] ${
           sizeClasses[size] || sizeClasses.md
         }`}
       />
       {label ? (
-        <span className="text-sm font-medium text-[#8A93A2] dark:text-slate-400">
+        <span className="text-sm font-medium text-[#64748B] dark:text-slate-400">
           {label}
         </span>
       ) : null}

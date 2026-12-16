@@ -17,7 +17,7 @@ function CircularBudgetRing({ percentage }) {
   const offset = circumference - (clamped / 100) * circumference;
 
   const strokeColor =
-    percentage >= 100 ? "#F05A36" : percentage >= 80 ? "#F2B51D" : "#20B887";
+    percentage >= 100 ? "#E53935" : percentage >= 80 ? "#F2B51D" : "#10B981";
 
   return (
     <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
@@ -169,7 +169,7 @@ export default function Budgets() {
             <button
               type="button"
               onClick={() => setShowForm((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#2864F0] shadow-xs hover:bg-white/90 active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-[#10B981] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#059669] active:scale-95 transition-all"
             >
               <Plus className="h-4 w-4" />
               <span>Add Budget</span>
@@ -199,7 +199,7 @@ export default function Budgets() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-white/80">Total Spent</p>
-              <p className="mt-1 text-sm sm:text-lg font-extrabold text-[#ffd0c4] truncate">
+              <p className="mt-1 text-sm sm:text-lg font-extrabold text-[#FF8A80] truncate">
                 {formatCurrency(totals.spent, {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
@@ -208,7 +208,7 @@ export default function Budgets() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-white/80">Remaining</p>
-              <p className="mt-1 text-sm sm:text-lg font-extrabold text-[#9ef0d2] truncate">
+              <p className="mt-1 text-sm sm:text-lg font-extrabold text-[#34D399] truncate">
                 {formatCurrency(totals.remaining, {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
@@ -222,9 +222,9 @@ export default function Budgets() {
       {successMessage ? (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#20B887]/30 bg-[#20B887]/10 px-4 py-3 text-sm font-semibold text-[#13855f] dark:text-emerald-300"
+          className="flex items-center gap-2 rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-sm font-semibold text-[#13855f] dark:text-emerald-300"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20B887]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{successMessage}</span>
         </div>
       ) : null}
@@ -246,10 +246,10 @@ export default function Budgets() {
         </div>
       ) : filteredBudgets.length === 0 && !listError ? (
         <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131C31] p-10 text-center">
-          <p className="text-sm font-semibold text-[#202633] dark:text-white">
+          <p className="text-sm font-semibold text-[#16253B] dark:text-white">
             No budgets configured yet.
           </p>
-          <p className="mt-1 text-xs text-[#8A93A2]">
+          <p className="mt-1 text-xs text-[#64748B]">
             Tap &ldquo;Add Budget&rdquo; above to set a monthly spending cap.
           </p>
         </div>

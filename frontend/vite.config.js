@@ -16,7 +16,7 @@ export default defineConfig({
         short_name: 'SpendWise',
         description:
           'AI-powered personal finance tracker, budget planner, and spending insights',
-        theme_color: '#2864F0',
+        theme_color: '#0F172A',
         background_color: '#F5F7FA',
         display: 'standalone',
         orientation: 'portrait',

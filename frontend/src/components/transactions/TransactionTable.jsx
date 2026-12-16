@@ -37,11 +37,11 @@ export default function TransactionTable({
         </div>
       ) : transactions.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131C31] px-6 py-12 text-center shadow-xs">
-          <p className="text-sm font-semibold text-[#202633] dark:text-slate-200">
+          <p className="text-sm font-semibold text-[#16253B] dark:text-slate-200">
             No transactions match your current filters.
           </p>
-          <p className="mt-1 text-xs text-[#8A93A2] dark:text-slate-400">
-            Adjust your filters or tap the blue + button to add a transaction.
+          <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+            Adjust your filters or tap the centered + button to add a transaction.
           </p>
         </div>
       ) : (
@@ -51,10 +51,10 @@ export default function TransactionTable({
             className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-4 sm:p-5 shadow-xs"
           >
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#8A93A2] dark:text-slate-400">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                 {formatDate(group.dateKey)}
               </h4>
-              <span className="text-xs font-medium text-[#8A93A2]">
+              <span className="text-xs font-medium text-[#64748B]">
                 {group.items.length}{" "}
                 {group.items.length === 1 ? "item" : "items"}
               </span>
@@ -83,10 +83,10 @@ export default function TransactionTable({
                         size="md"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#202633] dark:text-white">
+                        <p className="truncate text-sm font-semibold text-[#16253B] dark:text-white">
                           {tx.description || categoryName}
                         </p>
-                        <p className="truncate text-xs text-[#8A93A2] dark:text-slate-400">
+                        <p className="truncate text-xs text-[#64748B] dark:text-slate-400">
                           {categoryName}
                           {tx.notes ? ` · ${tx.notes}` : ""}
                         </p>
@@ -97,7 +97,7 @@ export default function TransactionTable({
                       <div className="text-right">
                         <p
                           className={`text-sm font-bold whitespace-nowrap ${
-                            isIncome ? "text-[#20B887]" : "text-[#F05A36]"
+                            isIncome ? "text-[#10B981]" : "text-[#E53935]"
                           }`}
                         >
                           {isIncome ? "+" : "-"}
@@ -105,7 +105,11 @@ export default function TransactionTable({
                             currency: tx.currency || "INR",
                           })}
                         </p>
-                        <span className="block text-[11px] font-medium capitalize text-[#8A93A2]">
+                        <span
+                          className={`block text-[11px] font-medium capitalize ${
+                            isIncome ? "text-[#10B981]" : "text-[#E53935]/80"
+                          }`}
+                        >
                           {tx.type}
                         </span>
                       </div>
@@ -115,7 +119,7 @@ export default function TransactionTable({
                           type="button"
                           onClick={() => onEdit(tx)}
                           aria-label={`Edit ${tx.description || "transaction"}`}
-                          className="rounded-xl p-2 text-[#8A93A2] hover:bg-white dark:hover:bg-slate-700 hover:text-[#2864F0] transition-colors"
+                          className="rounded-xl p-2 text-[#64748B] hover:bg-white dark:hover:bg-slate-700 hover:text-[#10B981] transition-colors"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -123,7 +127,7 @@ export default function TransactionTable({
                           type="button"
                           onClick={() => onDeleteRequest(tx)}
                           aria-label={`Delete ${tx.description || "transaction"}`}
-                          className="rounded-xl p-2 text-[#8A93A2] hover:bg-[#F05A36]/10 hover:text-[#F05A36] transition-colors"
+                          className="rounded-xl p-2 text-[#E53935]/80 hover:bg-[#E53935]/10 hover:text-[#E53935] transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

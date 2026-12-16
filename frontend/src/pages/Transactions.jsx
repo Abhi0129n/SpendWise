@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import ErrorMessage from "../components/common/ErrorMessage";
 import TransactionFilters from "../components/transactions/TransactionFilters";
@@ -7,7 +7,6 @@ import TransactionForm from "../components/transactions/TransactionForm";
 import TransactionTable from "../components/transactions/TransactionTable";
 import { extractApiError } from "../services/api";
 import {
-  createTransaction,
   deleteTransaction,
   getCategories,
   getTransactions,
@@ -29,7 +28,6 @@ export default function Transactions() {
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [showForm, setShowForm] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState("");
@@ -103,29 +101,24 @@ export default function Transactions() {
       if (tx.type === "income") income += amt;
       else expense += amt;
     }
-    return { income, expense, net: income - expense };
+    return { income, expense };
   }, [transactions]);
 
-  const handleFormSubmit = async (payload) => {
+  const handleEditSubmit = async (payload) => {
+    if (!editingTransaction) return false;
     setIsSubmitting(true);
     setFormError("");
     setSuccessMessage("");
     try {
-      if (editingTransaction) {
-        await updateTransaction(editingTransaction.id, payload);
-        setSuccessMessage("Transaction updated successfully.");
-        setEditingTransaction(null);
-        setShowForm(false);
-      } else {
-        await createTransaction(payload);
-        setSuccessMessage("Transaction added successfully.");
-      }
+      await updateTransaction(editingTransaction.id, payload);
+      setSuccessMessage("Transaction updated successfully.");
+      setEditingTransaction(null);
       await loadTransactions();
       window.dispatchEvent(new Event("spendwise:transactions-updated"));
       return true;
     } catch (err) {
       setFormError(
-        extractApiError(err, "Unable to save transaction. Please try again.")
+        extractApiError(err, "Unable to update transaction. Please try again.")
       );
       return false;
     } finally {
@@ -155,54 +148,29 @@ export default function Transactions() {
     }
   };
 
-  const isFormExpanded = showForm || Boolean(editingTransaction);
-
   return (
     <div className="space-y-5">
-      {/* Blue Gradient Header */}
+      {/* Summary Header (New Entry removed — use central floating + button) */}
       <section className="sw-gradient-header rounded-3xl p-5 sm:p-6 text-white shadow-md">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">
-              Transactions
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-white/85">
-              Review, filter, and manage your income and expenses
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (editingTransaction) {
-                setEditingTransaction(null);
-                setShowForm(false);
-              } else {
-                setShowForm((prev) => !prev);
-              }
-            }}
-            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-2xl bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#2864F0] shadow-xs hover:bg-white/90 active:scale-95 transition-all"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{isFormExpanded ? "Hide Form" : "New Entry"}</span>
-            {isFormExpanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </button>
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Transactions
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-white/85">
+            Search, filter, and review your complete transaction history
+          </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-2xl bg-white/12 p-3.5 backdrop-blur-xs border border-white/15">
+        <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-2xl bg-white/10 p-3.5 backdrop-blur-xs border border-white/15">
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-white/80">Income</p>
-            <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#9ef0d2] truncate">
+            <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#34D399] truncate">
               +{formatCurrency(summaryTotals.income)}
             </p>
           </div>
           <div className="min-w-0 border-l border-white/20 pl-2.5 sm:pl-4">
             <p className="text-[11px] font-medium text-white/80">Expenses</p>
-            <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#ffd0c4] truncate">
+            <p className="mt-0.5 text-sm sm:text-lg font-bold text-[#FF8A80] truncate">
               -{formatCurrency(summaryTotals.expense)}
             </p>
           </div>
@@ -218,24 +186,24 @@ export default function Transactions() {
       {successMessage ? (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#20B887]/30 bg-[#20B887]/10 px-4 py-3 text-sm font-semibold text-[#13855f] dark:text-emerald-300"
+          className="flex items-center gap-2 rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-sm font-semibold text-[#059669] dark:text-emerald-300"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20B887]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{successMessage}</span>
         </div>
       ) : null}
 
-      {isFormExpanded ? (
+      {/* Edit Form shown only when editing an existing transaction */}
+      {editingTransaction ? (
         <TransactionForm
-          key={editingTransaction?.id ?? "new"}
+          key={editingTransaction.id}
           categories={categories}
           editingTransaction={editingTransaction}
           onCancelEdit={() => {
             setEditingTransaction(null);
-            setShowForm(false);
             setFormError("");
           }}
-          onSubmit={handleFormSubmit}
+          onSubmit={handleEditSubmit}
           isSubmitting={isSubmitting}
           apiError={formError}
         />
@@ -256,7 +224,6 @@ export default function Transactions() {
         isLoading={isLoading}
         onEdit={(tx) => {
           setEditingTransaction(tx);
-          setShowForm(true);
           setFormError("");
           setSuccessMessage("");
           window.scrollTo({ top: 0, behavior: "smooth" });

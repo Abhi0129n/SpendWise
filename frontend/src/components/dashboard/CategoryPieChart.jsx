@@ -1,87 +1,100 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { formatCompactCurrency, formatCurrency } from "../../utils/currencyFormatter";
+import { CATEGORY_COLOR_PALETTE } from "../../theme/colors";
+import {
+  formatCompactCurrency,
+  formatCurrency,
+} from "../../utils/currencyFormatter";
 import { resolveCategoryMeta } from "../common/CategoryIcon";
-
-const REFERENCE_PALETTE = [
-  "#2864F0",
-  "#20B887",
-  "#F05A36",
-  "#9847E8",
-  "#F2B51D",
-  "#16A34A",
-  "#39BBD6",
-  "#4B5563",
-];
 
 function CustomPieTooltip({ active, payload }) {
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131C31] px-3.5 py-2 text-xs shadow-lg">
-      <p className="font-bold text-[#202633] dark:text-white">
+      <p className="font-bold text-[#16253B] dark:text-white">
         {item.category_name}
       </p>
-      <p className="mt-0.5 font-medium text-[#8A93A2] dark:text-slate-300">
-        {formatCurrency(item.total)} ({Number(item.percentage ?? 0).toFixed(1)}%)
+      <p className="mt-0.5 font-medium text-[#64748B] dark:text-slate-300">
+        {formatCurrency(item.numericTotal)} ({item.numericPercentage.toFixed(1)}%)
       </p>
     </div>
   );
 }
 
 export default function CategoryPieChart({ data = [], totalExpense }) {
+  // FastAPI serializes Decimal fields as strings ("250.00"), so coerce explicitly
+  // to JS numbers; otherwise Recharts Pie cannot compute segment angles.
   const chartData = Array.isArray(data)
     ? data
-        .filter((item) => Number(item.total) > 0)
-        .map((item, idx) => ({
-          ...item,
-          resolvedColor:
-            item.color ||
-            resolveCategoryMeta(item.category_name).color ||
-            REFERENCE_PALETTE[idx % REFERENCE_PALETTE.length],
-        }))
+        .map((item, idx) => {
+          const numericTotal = Number(item?.total ?? 0);
+          const numericPercentage = Number(item?.percentage ?? 0);
+          return {
+            ...item,
+            numericTotal: Number.isFinite(numericTotal) ? numericTotal : 0,
+            numericPercentage: Number.isFinite(numericPercentage)
+              ? numericPercentage
+              : 0,
+            resolvedColor:
+              item?.color ||
+              resolveCategoryMeta(item?.category_name).color ||
+              CATEGORY_COLOR_PALETTE[idx % CATEGORY_COLOR_PALETTE.length],
+          };
+        })
+        .filter((item) => item.numericTotal > 0)
     : [];
 
   const computedTotal =
     totalExpense !== undefined && totalExpense !== null
-      ? Number(totalExpense)
-      : chartData.reduce((acc, item) => acc + Number(item.total || 0), 0);
+      ? Number(totalExpense) || 0
+      : chartData.reduce((acc, item) => acc + item.numericTotal, 0);
 
   return (
     <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-[#202633] dark:text-white">
+          <h3 className="text-base font-bold text-[#16253B] dark:text-white">
             Expense Breakdown
           </h3>
-          <p className="text-xs text-[#8A93A2] dark:text-slate-400">
+          <p className="text-xs text-[#64748B] dark:text-slate-400">
             Category-wise spending distribution
           </p>
         </div>
       </div>
 
       {chartData.length === 0 ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-4">
-          <p className="text-sm text-[#8A93A2] dark:text-slate-400">
-            No category expense data available for this month.
+        <div className="flex h-60 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-5">
+          <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-full border-4 border-dashed border-slate-300 dark:border-slate-600 text-xs font-bold text-[#64748B]">
+            ₹0
+          </div>
+          <p className="text-sm font-semibold text-[#16253B] dark:text-slate-200">
+            No expenses recorded yet
+          </p>
+          <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400 max-w-xs">
+            Add an expense using the + button to see your category breakdown.
           </p>
         </div>
       ) : (
         <div className="flex flex-col items-center">
-          {/* Circular Doughnut with Centered Total Amount */}
-          <div className="relative h-64 sm:h-72 w-full max-w-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
+          {/* Fixed-height, non-zero-width wrapper so Recharts always renders reliably */}
+          <div
+            data-no-swipe="true"
+            className="relative h-[250px] sm:h-[270px] w-full max-w-[300px] min-w-[220px]"
+          >
+            <ResponsiveContainer width="100%" height="100%" minWidth={220} minHeight={240}>
               <PieChart>
                 <Pie
                   data={chartData}
-                  dataKey="total"
+                  dataKey="numericTotal"
                   nameKey="category_name"
                   cx="50%"
                   cy="50%"
-                  innerRadius="62%"
-                  outerRadius="90%"
+                  innerRadius={64}
+                  outerRadius={96}
                   paddingAngle={3}
                   cornerRadius={8}
                   stroke="none"
+                  isAnimationActive={true}
                 >
                   {chartData.map((entry, index) => (
                     <Cell
@@ -95,10 +108,10 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
             </ResponsiveContainer>
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A93A2] dark:text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                 Total Spent
               </span>
-              <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#202633] dark:text-white">
+              <span className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#16253B] dark:text-white">
                 {computedTotal >= 100000
                   ? formatCompactCurrency(computedTotal)
                   : formatCurrency(computedTotal, {
@@ -109,8 +122,8 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
             </div>
           </div>
 
-          {/* Clean Legend Below the Chart */}
-          <div className="mt-4 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Category Legend Below Chart */}
+          <div className="mt-3 w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
             {chartData.map((entry, index) => (
               <div
                 key={entry.category_id ?? entry.category_name ?? index}
@@ -121,19 +134,19 @@ export default function CategoryPieChart({ data = [], totalExpense }) {
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: entry.resolvedColor }}
                   />
-                  <span className="truncate font-semibold text-[#202633] dark:text-slate-200">
+                  <span className="truncate font-semibold text-[#16253B] dark:text-slate-200">
                     {entry.category_name}
                   </span>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className="font-bold text-[#202633] dark:text-white">
-                    {formatCurrency(entry.total, {
+                  <span className="font-bold text-[#16253B] dark:text-white">
+                    {formatCurrency(entry.numericTotal, {
                       minimumFractionDigits: 0,
                       maximumFractionDigits: 0,
                     })}
                   </span>
-                  <span className="ml-1 text-[#8A93A2] dark:text-slate-400">
-                    {Number(entry.percentage ?? 0).toFixed(0)}%
+                  <span className="ml-1 text-[#64748B] dark:text-slate-400">
+                    {entry.numericPercentage.toFixed(0)}%
                   </span>
                 </div>
               </div>
