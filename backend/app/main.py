@@ -41,7 +41,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-default_dev_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+default_dev_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://spend-wise-bay-eta.vercel.app",
+]
 allowed_origins = list(
     dict.fromkeys([*settings.cors_origins_list, *default_dev_origins])
 )
