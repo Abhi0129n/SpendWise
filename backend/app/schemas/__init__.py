@@ -4,6 +4,11 @@ from app.schemas.auth import TokenResponse, UserLogin, UserRegister
 from app.schemas.budget import BudgetCreate, BudgetResponse
 from app.schemas.category import CategoryCreate, CategoryResponse
 from app.schemas.dashboard import CategoryBreakdownItem, DashboardSummaryResponse
+from app.schemas.ml import (
+    CategorizeRequest,
+    CategorizeResponse,
+    CategoryPredictionItem,
+)
 from app.schemas.transaction import (
     TransactionCreate,
     TransactionResponse,
@@ -25,4 +30,7 @@ __all__ = [
     "BudgetResponse",
     "CategoryBreakdownItem",
     "DashboardSummaryResponse",
+    "CategorizeRequest",
+    "CategoryPredictionItem",
+    "CategorizeResponse",
 ]

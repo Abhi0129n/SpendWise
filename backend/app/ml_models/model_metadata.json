@@ -1,0 +1,61 @@
+{
+  "winning_model": "TF-IDF + Logistic Regression",
+  "metrics": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+  },
+  "benchmark": [
+    {
+      "model": "TF-IDF + Logistic Regression",
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    },
+    {
+      "model": "TF-IDF + Calibrated LinearSVC",
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    },
+    {
+      "model": "TF-IDF + Random Forest",
+      "accuracy": 0.9688,
+      "macro_f1": 0.9687
+    }
+  ],
+  "classes": [
+    "Bills & Utilities",
+    "Education",
+    "Entertainment",
+    "Food & Dining",
+    "Freelance",
+    "Health & Medical",
+    "Investments",
+    "Other Expense",
+    "Other Income",
+    "Refunds",
+    "Rent & Housing",
+    "Salary",
+    "Shopping",
+    "Transportation"
+  ],
+  "category_types": {
+    "Shopping": "expense",
+    "Food & Dining": "expense",
+    "Other Income": "income",
+    "Rent & Housing": "expense",
+    "Education": "expense",
+    "Investments": "income",
+    "Health & Medical": "expense",
+    "Freelance": "income",
+    "Transportation": "expense",
+    "Salary": "income",
+    "Entertainment": "expense",
+    "Other Expense": "expense",
+    "Bills & Utilities": "expense",
+    "Refunds": "income"
+  },
+  "dataset_size": 2240,
+  "train_size": 1792,
+  "test_size": 448,
+  "artifact_size_kb": 296.67,
+  "trained_at": "2026-12-17T07:51:47.166014+00:00"
+}

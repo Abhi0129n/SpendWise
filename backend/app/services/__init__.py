@@ -12,6 +12,10 @@ from app.services.category_service import (
     list_categories_for_user,
     seed_default_categories,
 )
+from app.services.ml_service import (
+    categorize_transaction,
+    get_categorizer_model,
+)
 from app.services.transaction_service import (
     create_transaction,
     delete_transaction,
@@ -34,4 +38,6 @@ __all__ = [
     "create_budget",
     "list_active_budgets",
     "get_dashboard_summary",
+    "categorize_transaction",
+    "get_categorizer_model",
 ]

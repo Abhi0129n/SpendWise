@@ -13,6 +13,7 @@ from app.routes.auth import router as auth_router
 from app.routes.budgets import router as budgets_router
 from app.routes.categories import router as categories_router
 from app.routes.dashboard import router as dashboard_router
+from app.routes.ml import router as ml_router
 from app.routes.transactions import router as transactions_router
 from app.services.category_service import seed_default_categories
 
@@ -63,6 +64,7 @@ app.include_router(categories_router)
 app.include_router(transactions_router)
 app.include_router(budgets_router)
 app.include_router(dashboard_router)
+app.include_router(ml_router)
 
 
 @app.get("/", tags=["Health"])
