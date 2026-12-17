@@ -23,6 +23,7 @@ export function ProtectedRoute() {
 
 export function GuestRoute() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -33,7 +34,11 @@ export function GuestRoute() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    const from = location.state?.from;
+    const redirectTo = from
+      ? `${from.pathname || "/dashboard"}${from.search || ""}`
+      : "/dashboard";
+    return <Navigate to={redirectTo} replace />;
   }
 
   return <Outlet />;

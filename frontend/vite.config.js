@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon.png', 'spendwise-logo.png', 'sw-push.js'],
       manifest: {
         name: 'SpendWise – Intelligent Expense Analyser',
         short_name: 'SpendWise',
@@ -21,6 +21,15 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        share_target: {
+          action: '/dashboard',
+          method: 'GET',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+          },
+        },
         icons: [
           {
             src: 'pwa-192x192.png',
@@ -43,6 +52,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/sw-push.js'],
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           // Never cache authentication endpoints

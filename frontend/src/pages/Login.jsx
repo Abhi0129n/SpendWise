@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
 import ErrorMessage from "../components/common/ErrorMessage";
@@ -10,6 +10,7 @@ import { isRequired, isValidEmail } from "../utils/validators";
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -55,7 +56,11 @@ export default function Login() {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
       });
-      navigate("/dashboard", { replace: true });
+      const from = location.state?.from;
+      const redirectTo = from
+        ? `${from.pathname || "/dashboard"}${from.search || ""}`
+        : "/dashboard";
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       if (error.response?.status === 401) {
         setApiError(

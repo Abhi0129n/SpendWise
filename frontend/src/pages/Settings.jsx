@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import ConfirmDialog from "../components/common/ConfirmDialog";
+import BudgetAlertsCard from "../components/common/BudgetAlertsCard";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../hooks/useTheme";
 import { formatDate } from "../utils/dateFormatter";
@@ -283,6 +284,9 @@ export default function Settings() {
           </div>
         )}
       </section>
+
+      {/* Web Push Budget Alerts */}
+      <BudgetAlertsCard />
 
       {/* App Preferences */}
       <section

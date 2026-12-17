@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import BudgetForm from "../components/budgets/BudgetForm";
 import BudgetProgress from "../components/budgets/BudgetProgress";
+import BudgetAlertsCard from "../components/common/BudgetAlertsCard";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import { extractApiError } from "../services/api";
@@ -236,6 +237,10 @@ export default function Budgets() {
           isSubmitting={isSubmitting}
           apiError={formError}
         />
+      ) : null}
+
+      {filteredBudgets.length > 0 || !isLoading ? (
+        <BudgetAlertsCard compact />
       ) : null}
 
       <ErrorMessage message={listError} onRetry={loadData} />

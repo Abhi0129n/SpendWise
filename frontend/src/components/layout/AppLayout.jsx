@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useSwipeNavigation } from "../../hooks/useSwipeNavigation";
 import FloatingAddButton from "../common/FloatingAddButton";
 import QuickAddTransactionModal from "../transactions/QuickAddTransactionModal";
@@ -9,10 +9,64 @@ import Sidebar from "./Sidebar";
 
 export default function AppLayout() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [sharedQuickText, setSharedQuickText] = useState("");
+  const [sharedSource, setSharedSource] = useState("quick_entry");
+
   const location = useLocation();
+  const navigate = useNavigate();
   const { animationClass, swipeHandlers } = useSwipeNavigation({
     disabled: quickAddOpen,
   });
+
+  // Handle Android Web Share Target incoming query params (?text=...&title=...&url=...)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sharedText = params.get("text")?.trim() || "";
+    const sharedTitle = params.get("title")?.trim() || "";
+    const sharedUrl = params.get("url")?.trim() || "";
+
+    const parts = [sharedTitle, sharedText, sharedUrl].filter(Boolean);
+    const uniqueParts = [...new Set(parts)];
+    const combined = uniqueParts.join(" ").trim();
+
+    if (combined) {
+      setSharedQuickText(combined);
+      setSharedSource("sms");
+      setQuickAddOpen(true);
+
+      // Clean URL params immediately so refreshes do not re-open the modal
+      params.delete("text");
+      params.delete("title");
+      params.delete("url");
+      const remaining = params.toString();
+      navigate(
+        `${location.pathname}${remaining ? `?${remaining}` : ""}`,
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  // Listen for Service Worker notification click navigation messages
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+      return undefined;
+    }
+
+    const handleSwMessage = (event) => {
+      if (
+        event.data?.type === "SPENDWISE_NAVIGATE" &&
+        typeof event.data.url === "string" &&
+        event.data.url.startsWith("/")
+      ) {
+        navigate(event.data.url);
+      }
+    };
+
+    navigator.serviceWorker.addEventListener("message", handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", handleSwMessage);
+    };
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] text-[#16253B] dark:text-slate-100 transition-colors">
@@ -30,12 +84,23 @@ export default function AppLayout() {
         </main>
       </div>
 
-      <FloatingAddButton onClick={() => setQuickAddOpen(true)} />
+      <FloatingAddButton
+        onClick={() => {
+          setSharedQuickText("");
+          setSharedSource("quick_entry");
+          setQuickAddOpen(true);
+        }}
+      />
       <BottomNav />
 
       <QuickAddTransactionModal
         isOpen={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
+        onClose={() => {
+          setQuickAddOpen(false);
+          setSharedQuickText("");
+        }}
+        initialQuickText={sharedQuickText}
+        initialSource={sharedSource}
       />
     </div>
   );
