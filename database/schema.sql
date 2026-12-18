@@ -180,3 +180,80 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_budget_id ON notifications (budget_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread
     ON notifications (user_id, is_read, created_at DESC);
+
+-- ============================================================================
+-- 7. Notification Preferences
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,
+    notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    push_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    category_alerts_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    monthly_alerts_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    warning_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    reached_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    exceeded_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    warning_threshold NUMERIC(5, 2) NOT NULL DEFAULT 80.00
+        CHECK (warning_threshold > 0 AND warning_threshold <= 100),
+    monthly_budget_amount NUMERIC(12, 2)
+        CHECK (monthly_budget_amount IS NULL OR monthly_budget_amount > 0),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notification_preferences_user_id
+    ON notification_preferences (user_id);
+
+-- ============================================================================
+-- 8. Budget Alert States (Deduplication & Re-arming)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS budget_alert_states (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    scope_key VARCHAR(120) NOT NULL,
+    budget_id BIGINT REFERENCES budgets (id) ON DELETE SET NULL,
+    category_id BIGINT,
+    warning_triggered BOOLEAN NOT NULL DEFAULT FALSE,
+    reached_triggered BOOLEAN NOT NULL DEFAULT FALSE,
+    exceeded_triggered BOOLEAN NOT NULL DEFAULT FALSE,
+    last_spent NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    last_budget_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_budget_alert_user_scope UNIQUE (user_id, scope_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_budget_alert_states_user_id
+    ON budget_alert_states (user_id);
+
+-- ============================================================================
+-- 9. Notification Details
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS notification_details (
+    notification_id BIGINT PRIMARY KEY REFERENCES notifications (id) ON DELETE CASCADE,
+    category_id BIGINT,
+    category_name VARCHAR(120),
+    spent_amount NUMERIC(12, 2),
+    budget_amount NUMERIC(12, 2),
+    threshold_percentage NUMERIC(6, 2)
+);
+
+-- ============================================================================
+-- 10. Web Push Subscriptions
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent VARCHAR(255),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_push_sub_user_endpoint UNIQUE (user_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_active
+    ON push_subscriptions (user_id, is_active);

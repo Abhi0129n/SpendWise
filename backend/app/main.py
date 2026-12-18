@@ -9,11 +9,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.database import get_db
+from app.models.notification_alert import (
+    BudgetAlertState,
+    NotificationDetail,
+    NotificationPreference,
+    PushSubscription,
+)
 from app.routes.auth import router as auth_router
 from app.routes.budgets import router as budgets_router
 from app.routes.categories import router as categories_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.ml import router as ml_router
+from app.routes.notifications import router as notifications_router
 from app.routes.transactions import router as transactions_router
 from app.services.category_service import seed_default_categories
 
@@ -27,6 +34,14 @@ async def lifespan(application: FastAPI):
     db_generator = db_provider()
     try:
         db = next(db_generator)
+        bind = db.get_bind()
+        for table in (
+            NotificationPreference.__table__,
+            BudgetAlertState.__table__,
+            NotificationDetail.__table__,
+            PushSubscription.__table__,
+        ):
+            table.create(bind=bind, checkfirst=True)
         seed_default_categories(db)
     except SQLAlchemyError as exc:
         logger.warning("Skipping startup category seed: %s", exc)
@@ -65,6 +80,7 @@ app.include_router(transactions_router)
 app.include_router(budgets_router)
 app.include_router(dashboard_router)
 app.include_router(ml_router)
+app.include_router(notifications_router)
 
 
 @app.get("/", tags=["Health"])

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Optional Web Push (VAPID) configuration for background/closed-app push delivery
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_CLAIMS_EMAIL: str = "mailto:admin@spendwise.local"
+
     model_config = SettingsConfigDict(
         env_file=(".env", str(BACKEND_DIR / ".env")),
         env_file_encoding="utf-8",

@@ -11,6 +11,7 @@ from app.models.transaction import Transaction
 from app.schemas.category import CategoryType
 from app.schemas.transaction import TransactionCreate, TransactionUpdate
 from app.services.category_service import get_accessible_category
+from app.services.notification_service import evaluate_budget_alerts
 
 TWO_PLACES = Decimal("0.01")
 
@@ -57,6 +58,10 @@ def create_transaction(
     db.add(transaction)
     db.commit()
     db.refresh(transaction)
+    if transaction.type == "expense":
+        evaluate_budget_alerts(
+            db, user_id, target_dates=[transaction.transaction_date]
+        )
     return transaction
 
 
@@ -107,6 +112,8 @@ def update_transaction(
 ) -> Transaction:
     """Update a transaction owned by user_id while preserving category/type consistency."""
     transaction = _get_owned_transaction(db, user_id, transaction_id)
+    old_date = transaction.transaction_date
+    old_type = transaction.type
     fields_set = payload.model_fields_set
 
     effective_type = (
@@ -145,11 +152,21 @@ def update_transaction(
 
     db.commit()
     db.refresh(transaction)
+    if old_type == "expense" or transaction.type == "expense":
+        evaluate_budget_alerts(
+            db,
+            user_id,
+            target_dates=[old_date, transaction.transaction_date],
+        )
     return transaction
 
 
 def delete_transaction(db: Session, user_id: int, transaction_id: int) -> None:
-    """Delete a transaction owned by user_id."""
+    """Delete a transaction owned by user_id and recalculate budget alerts."""
     transaction = _get_owned_transaction(db, user_id, transaction_id)
+    tx_date = transaction.transaction_date
+    tx_type = transaction.type
     db.delete(transaction)
     db.commit()
+    if tx_type == "expense":
+        evaluate_budget_alerts(db, user_id, target_dates=[tx_date])

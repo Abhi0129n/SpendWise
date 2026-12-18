@@ -1,13 +1,22 @@
 """Pydantic schema exports."""
 
 from app.schemas.auth import TokenResponse, UserLogin, UserRegister
-from app.schemas.budget import BudgetCreate, BudgetResponse
+from app.schemas.budget import BudgetCreate, BudgetResponse, BudgetUpdate
 from app.schemas.category import CategoryCreate, CategoryResponse
 from app.schemas.dashboard import CategoryBreakdownItem, DashboardSummaryResponse
 from app.schemas.ml import (
     CategorizeRequest,
     CategorizeResponse,
     CategoryPredictionItem,
+)
+from app.schemas.notification import (
+    NotificationPreferenceResponse,
+    NotificationPreferenceUpdate,
+    NotificationResponse,
+    PushDeliverySummary,
+    PushSubscriptionCreate,
+    PushUnsubscribeRequest,
+    VapidPublicKeyResponse,
 )
 from app.schemas.transaction import (
     TransactionCreate,
@@ -27,7 +36,15 @@ __all__ = [
     "TransactionUpdate",
     "TransactionResponse",
     "BudgetCreate",
+    "BudgetUpdate",
     "BudgetResponse",
+    "NotificationResponse",
+    "NotificationPreferenceResponse",
+    "NotificationPreferenceUpdate",
+    "PushSubscriptionCreate",
+    "PushUnsubscribeRequest",
+    "VapidPublicKeyResponse",
+    "PushDeliverySummary",
     "CategoryBreakdownItem",
     "DashboardSummaryResponse",
     "CategorizeRequest",

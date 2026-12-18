@@ -1,4 +1,5 @@
 import { Bell, BellOff, CheckCircle2, Info, Send } from "lucide-react";
+import { useNotifications } from "../../hooks/useNotifications";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
 
 const PERMISSION_BADGES = {
@@ -21,17 +22,22 @@ const PERMISSION_BADGES = {
 };
 
 export default function BudgetAlertsCard({ compact = false }) {
+  const { preferences, refreshPreferences } = useNotifications();
   const {
     isSupported,
     permission,
     isEnabled,
     isBusy,
     hasVapidKey,
+    subscriptionActive,
     error,
     statusMessage,
     toggleAlerts,
     sendLocalTestAlert,
-  } = usePushNotifications();
+  } = usePushNotifications({
+    initialEnabled: preferences?.push_enabled,
+    onPreferencesSynced: () => refreshPreferences(),
+  });
 
   const badge = PERMISSION_BADGES[permission] || PERMISSION_BADGES.default;
 
@@ -57,10 +63,10 @@ export default function BudgetAlertsCard({ compact = false }) {
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-[#16253B] dark:text-white">
-              Web Push Budget Alerts
+              Mobile Web Push Alerts
             </h3>
             <p className="text-xs text-[#64748B] dark:text-slate-400">
-              Enable browser notifications &amp; test local service worker alerts
+              Receive browser &amp; PWA push notifications even when SpendWise is in the background
             </p>
           </div>
         </div>
@@ -72,14 +78,14 @@ export default function BudgetAlertsCard({ compact = false }) {
         </span>
       </div>
 
-      {/* Enable Budget Alerts Toggle */}
+      {/* Enable Mobile Push Alerts Toggle */}
       <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#F5F7FA] dark:bg-slate-800/60 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[#16253B] dark:text-white">
-            Enable Budget Alerts
+            Enable Mobile Push Notifications
           </p>
           <p className="text-xs text-[#64748B] dark:text-slate-400">
-            Requests browser permission only when toggled on
+            Registers this device for Web Push budget alerts
           </p>
         </div>
 
@@ -87,7 +93,7 @@ export default function BudgetAlertsCard({ compact = false }) {
           type="button"
           role="switch"
           aria-checked={isEnabled}
-          aria-label="Enable Budget Alerts"
+          aria-label="Enable Mobile Push Notifications"
           disabled={!isSupported || isBusy}
           onClick={toggleAlerts}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
@@ -123,12 +129,16 @@ export default function BudgetAlertsCard({ compact = false }) {
           <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#10B981]" />
           <span>
             {compact
-              ? "Server-triggered background push requires backend VAPID subscription & delivery endpoints."
-              : `Service worker push & click handlers are active. ${
-                  hasVapidKey
-                    ? "VAPID public key detected; backend push sender endpoint is still required for remote alerts."
-                    : "Configure backend push subscription + VAPID sender endpoints to receive remote budget alerts when the app is closed."
-                }`}
+              ? hasVapidKey
+                ? subscriptionActive
+                  ? "Device push subscription active for background alerts."
+                  : "Toggle on above to register this device for background push."
+                : "Set VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY on backend for closed-app Web Push."
+              : hasVapidKey
+              ? subscriptionActive
+                ? "Device push subscription is synced with SpendWise backend for background & closed-app delivery."
+                : "VAPID keys are configured on the server. Toggle Mobile Push Notifications on to subscribe this device."
+              : "Service worker push & click handlers are active. Set VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY on the backend to deliver remote push alerts when the app is closed."}
           </span>
         </div>
 
@@ -139,7 +149,7 @@ export default function BudgetAlertsCard({ compact = false }) {
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#10B981] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#059669] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           <Send className="h-3.5 w-3.5" />
-          <span>Send Local Test Alert</span>
+          <span>{hasVapidKey && subscriptionActive ? "Send Test Push" : "Send Local Test Alert"}</span>
         </button>
       </div>
     </section>

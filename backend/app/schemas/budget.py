@@ -32,6 +32,36 @@ class BudgetCreate(BaseModel):
         return self
 
 
+class BudgetUpdate(BaseModel):
+    """Request payload for updating an existing spending budget."""
+
+    amount: Optional[Decimal] = Field(
+        default=None, gt=Decimal("0"), max_digits=12, decimal_places=2
+    )
+    period: Optional[BudgetPeriod] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    alert_threshold: Optional[Decimal] = Field(
+        default=None,
+        gt=Decimal("0"),
+        le=Decimal("100.00"),
+        max_digits=5,
+        decimal_places=2,
+    )
+    is_active: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def validate_date_range(self) -> "BudgetUpdate":
+        """Ensure end_date is not earlier than start_date when both are provided."""
+        if (
+            self.start_date is not None
+            and self.end_date is not None
+            and self.end_date < self.start_date
+        ):
+            raise ValueError("end_date must be greater than or equal to start_date")
+        return self
+
+
 class BudgetResponse(BaseModel):
     """Budget details paired with computed utilization metrics."""
 

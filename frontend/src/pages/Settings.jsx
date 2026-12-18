@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Bell,
+  CheckCheck,
   CheckCircle2,
   CreditCard,
   Globe,
@@ -10,19 +11,24 @@ import {
   LogOut,
   Moon,
   Shield,
+  SlidersHorizontal,
   Sun,
   Trash2,
   User,
 } from "lucide-react";
-import ConfirmDialog from "../components/common/ConfirmDialog";
 import BudgetAlertsCard from "../components/common/BudgetAlertsCard";
+import ConfirmDialog from "../components/common/ConfirmDialog";
+import { getNotificationStyle } from "../components/common/NotificationToast";
 import { useAuth } from "../hooks/useAuth";
+import { useNotifications } from "../hooks/useNotifications";
 import { useTheme } from "../hooks/useTheme";
+import { formatCurrency } from "../utils/currencyFormatter";
 import { formatDate } from "../utils/dateFormatter";
 
 const PREFS_KEY = "spendwise_user_preferences";
+const THRESHOLD_PRESETS = [50, 75, 80, 90, 100];
 
-function loadPreferences(defaultCurrency = "INR") {
+function loadLocalPreferences(defaultCurrency = "INR") {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (raw) return JSON.parse(raw);
@@ -32,14 +38,12 @@ function loadPreferences(defaultCurrency = "INR") {
   return {
     currency: defaultCurrency,
     language: "English (India)",
-    budgetAlerts: true,
     expenseReminders: true,
     analyticsPrivacy: true,
-    monthlyBudgetGoal: "25000",
   };
 }
 
-function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
+function ToggleRow({ icon: Icon, label, description, checked, onChange, disabled = false }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="flex items-start gap-3 min-w-0">
@@ -64,8 +68,9 @@ function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
         type="button"
         role="switch"
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
           checked ? "bg-[#10B981]" : "bg-slate-300 dark:bg-slate-700"
         }`}
       >
@@ -82,12 +87,32 @@ function ToggleRow({ icon: Icon, label, description, checked, onChange }) {
 export default function Settings() {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const {
+    notifications,
+    unreadCount,
+    preferences: alertPrefs,
+    savePreferences,
+    markAsRead,
+    markAllAsRead,
+    removeNotification,
+    clearAll,
+  } = useNotifications();
+
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [prefs, setPrefs] = useState(() =>
-    loadPreferences(user?.currency || "INR")
+  const [localPrefs, setLocalPrefs] = useState(() =>
+    loadLocalPreferences(user?.currency || "INR")
   );
+  const [monthlyBudgetInput, setMonthlyBudgetInput] = useState(() =>
+    alertPrefs?.monthly_budget_amount
+      ? String(Number(alertPrefs.monthly_budget_amount))
+      : ""
+  );
+  const [customThreshold, setCustomThreshold] = useState(() =>
+    String(Number(alertPrefs?.warning_threshold ?? 80))
+  );
+
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileName, setProfileName] = useState(user?.full_name || "");
   const [feedback, setFeedback] = useState("");
@@ -95,13 +120,20 @@ export default function Settings() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  // Two-step Delete Account Confirmation UI
   const [deleteStep, setDeleteStep] = useState(0);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleteNotice, setDeleteNotice] = useState("");
+
+  useEffect(() => {
+    setMonthlyBudgetInput(
+      alertPrefs?.monthly_budget_amount
+        ? String(Number(alertPrefs.monthly_budget_amount))
+        : ""
+    );
+    setCustomThreshold(String(Number(alertPrefs?.warning_threshold ?? 80)));
+  }, [alertPrefs?.monthly_budget_amount, alertPrefs?.warning_threshold]);
 
   useEffect(() => {
     if (location.hash) {
@@ -120,8 +152,8 @@ export default function Settings() {
     .map((p) => p[0].toUpperCase())
     .join("");
 
-  const updatePref = (key, value) => {
-    setPrefs((prev) => {
+  const updateLocalPref = (key, value) => {
+    setLocalPrefs((prev) => {
       const next = { ...prev, [key]: value };
       try {
         localStorage.setItem(PREFS_KEY, JSON.stringify(next));
@@ -130,7 +162,40 @@ export default function Settings() {
       }
       return next;
     });
-    setFeedback("Preferences saved locally.");
+    setFeedback("Preferences saved.");
+  };
+
+  const handleBackendAlertToggle = async (field, value) => {
+    setFeedback("");
+    try {
+      await savePreferences({ [field]: value });
+      setFeedback("Budget notification preferences updated.");
+    } catch {
+      setBackendNotice("Failed to update notification preferences.");
+    }
+  };
+
+  const handleThresholdSelect = async (pct) => {
+    setCustomThreshold(String(pct));
+    try {
+      await savePreferences({ warning_threshold: pct });
+      setFeedback(`Warning threshold updated to ${pct}%.`);
+    } catch {
+      setBackendNotice("Failed to update warning threshold.");
+    }
+  };
+
+  const handleMonthlyBudgetSave = async (e) => {
+    e.preventDefault();
+    const numeric = Number(monthlyBudgetInput);
+    if (!Number.isFinite(numeric) || numeric <= 0) return;
+
+    try {
+      await savePreferences({ monthly_budget_amount: numeric });
+      setFeedback("Overall monthly budget target updated and checked.");
+    } catch {
+      setBackendNotice("Failed to update monthly budget target.");
+    }
   };
 
   const handleProfileSave = (e) => {
@@ -214,6 +279,262 @@ export default function Settings() {
         </div>
       ) : null}
 
+      {/* Budget Threshold Notification Settings (Server-Persisted) */}
+      <section
+        id="budget-notification-settings"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs space-y-4"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981]/12 text-[#10B981]">
+            <SlidersHorizontal className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#16253B] dark:text-white">
+              Budget Notification Settings
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              Configure automatic warning, 100% reached, and exceeded alerts
+            </p>
+          </div>
+        </div>
+
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <ToggleRow
+            icon={Bell}
+            label="Enable Budget Notifications"
+            description="Master toggle for all automatic threshold alerts"
+            checked={Boolean(alertPrefs?.notifications_enabled)}
+            onChange={(val) =>
+              handleBackendAlertToggle("notifications_enabled", val)
+            }
+          />
+          <ToggleRow
+            label="Enable In-App Notifications"
+            description="Show live toast banners and notification history inside SpendWise"
+            checked={Boolean(alertPrefs?.in_app_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) => handleBackendAlertToggle("in_app_enabled", val)}
+          />
+          <ToggleRow
+            label="Enable Category Budget Alerts"
+            description="Monitor each category budget independently"
+            checked={Boolean(alertPrefs?.category_alerts_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) =>
+              handleBackendAlertToggle("category_alerts_enabled", val)
+            }
+          />
+          <ToggleRow
+            label="Enable Monthly Budget Alerts"
+            description="Monitor your overall monthly spending budget"
+            checked={Boolean(alertPrefs?.monthly_alerts_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) =>
+              handleBackendAlertToggle("monthly_alerts_enabled", val)
+            }
+          />
+          <ToggleRow
+            label="Early Budget Warning"
+            description="Alert when spending reaches your warning threshold percentage"
+            checked={Boolean(alertPrefs?.warning_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) => handleBackendAlertToggle("warning_enabled", val)}
+          />
+          <ToggleRow
+            label="Budget Reached Notifications"
+            description="Alert when spending reaches exactly 100% of a budget"
+            checked={Boolean(alertPrefs?.reached_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) => handleBackendAlertToggle("reached_enabled", val)}
+          />
+          <ToggleRow
+            label="Budget Exceeded Notifications"
+            description="Alert immediately when spending crosses above 100%"
+            checked={Boolean(alertPrefs?.exceeded_enabled)}
+            disabled={!alertPrefs?.notifications_enabled}
+            onChange={(val) =>
+              handleBackendAlertToggle("exceeded_enabled", val)
+            }
+          />
+        </div>
+
+        {/* Warning Threshold Selector */}
+        <div className="rounded-2xl bg-[#F5F7FA] dark:bg-slate-800/60 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-[#16253B] dark:text-white">
+                Warning Threshold Percentage
+              </p>
+              <p className="text-xs text-[#64748B]">
+                Choose when early monthly budget warnings should trigger
+              </p>
+            </div>
+            <span className="rounded-full bg-[#F2B51D]/18 px-3 py-1 text-xs font-extrabold text-[#9c7006] dark:text-amber-300">
+              {Number(alertPrefs?.warning_threshold ?? 80)}%
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {THRESHOLD_PRESETS.map((pct) => {
+              const active = Number(alertPrefs?.warning_threshold ?? 80) === pct;
+              return (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => handleThresholdSelect(pct)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+                    active
+                      ? "bg-[#10B981] text-white shadow-xs"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[#16253B] dark:text-slate-200 hover:border-[#10B981]"
+                  }`}
+                >
+                  {pct}%
+                </button>
+              );
+            })}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const val = Number(customThreshold);
+                if (val > 0 && val <= 100) handleThresholdSelect(val);
+              }}
+              className="flex items-center gap-1.5 ml-auto"
+            >
+              <input
+                type="number"
+                min="1"
+                max="100"
+                value={customThreshold}
+                onChange={(e) => setCustomThreshold(e.target.value)}
+                aria-label="Custom warning threshold percentage"
+                className="w-18 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-center"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-[#0F172A] dark:bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Apply
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile Web Push Notifications Card */}
+      <BudgetAlertsCard />
+
+      {/* Persistent In-App Notification History */}
+      <section
+        id="notification-history"
+        className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[#16253B] dark:text-white">
+              Notification History
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              {unreadCount} unread · Tap any alert to inspect your Budgets
+            </p>
+          </div>
+
+          {notifications.length > 0 ? (
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#10B981]/12 px-3 py-1.5 text-xs font-bold text-[#059669] dark:text-[#34D399]"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  Mark all read
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex items-center gap-1 rounded-xl bg-[#E53935]/10 px-3 py-1.5 text-xs font-bold text-[#E53935]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear all
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {notifications.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 py-8 text-center text-xs text-[#64748B]">
+            No budget notifications recorded yet.
+          </p>
+        ) : (
+          <ul className="space-y-2.5 max-h-96 overflow-y-auto">
+            {notifications.map((item) => {
+              const style = getNotificationStyle(item.type);
+              const { Icon } = style;
+              return (
+                <li
+                  key={item.id}
+                  className={`flex items-start gap-3 rounded-2xl border p-3.5 transition-colors ${
+                    item.is_read
+                      ? "border-slate-100 dark:border-slate-800 bg-[#F5F7FA]/70 dark:bg-slate-800/40"
+                      : "border-[#10B981]/30 bg-[#10B981]/5 dark:bg-slate-800/80"
+                  }`}
+                >
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${style.iconWrap}`}
+                  >
+                    <Icon className="h-4.5 w-4.5" />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markAsRead(item.id);
+                      navigate("/budgets");
+                    }}
+                    className="flex-1 min-w-0 text-left"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#16253B] dark:text-white">
+                        {item.title}
+                      </span>
+                      {!item.is_read ? (
+                        <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-[10px] font-bold text-white">
+                          New
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B] dark:text-slate-300">
+                      {item.message}
+                    </p>
+                    <p className="mt-1.5 text-[11px] font-medium text-[#64748B]">
+                      {item.category_name || "Monthly Budget"}
+                      {item.spent_amount !== null && item.budget_amount !== null
+                        ? ` · ${formatCurrency(item.spent_amount)} / ${formatCurrency(
+                            item.budget_amount
+                          )}`
+                        : ""}
+                      {" · "}
+                      {new Date(item.created_at).toLocaleString("en-IN")}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => removeNotification(item.id)}
+                    aria-label="Delete notification"
+                    className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#E53935]/10 hover:text-[#E53935]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       {/* Personal Information */}
       <section
         id="personal-info"
@@ -285,16 +606,13 @@ export default function Settings() {
         )}
       </section>
 
-      {/* Web Push Budget Alerts */}
-      <BudgetAlertsCard />
-
       {/* App Preferences */}
       <section
         id="app-preferences"
         className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs"
       >
         <h2 className="text-base font-bold text-[#16253B] dark:text-white mb-2">
-          App, Notification &amp; Privacy Settings
+          App &amp; Privacy Settings
         </h2>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <ToggleRow
@@ -305,18 +623,11 @@ export default function Settings() {
             onChange={toggleTheme}
           />
           <ToggleRow
-            icon={Bell}
-            label="Budget & Spending Notifications"
-            description="Show visual alerts when categories reach your threshold"
-            checked={prefs.budgetAlerts}
-            onChange={(val) => updatePref("budgetAlerts", val)}
-          />
-          <ToggleRow
             icon={Shield}
             label="Privacy Mode"
             description="Keep personal financial summaries local to your active session"
-            checked={prefs.analyticsPrivacy}
-            onChange={(val) => updatePref("analyticsPrivacy", val)}
+            checked={localPrefs.analyticsPrivacy}
+            onChange={(val) => updateLocalPref("analyticsPrivacy", val)}
           />
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3">
@@ -332,8 +643,8 @@ export default function Settings() {
               </div>
             </div>
             <select
-              value={prefs.language}
-              onChange={(e) => updatePref("language", e.target.value)}
+              value={localPrefs.language}
+              onChange={(e) => updateLocalPref("language", e.target.value)}
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-2 text-sm font-medium"
             >
               <option>English (India)</option>
@@ -343,7 +654,7 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Currency & Financial Preferences */}
+      {/* Currency & Monthly Budget Preferences */}
       <section
         id="financial-preferences"
         className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs"
@@ -367,8 +678,8 @@ export default function Settings() {
               </div>
             </div>
             <select
-              value={prefs.currency}
-              onChange={(e) => updatePref("currency", e.target.value)}
+              value={localPrefs.currency}
+              onChange={(e) => updateLocalPref("currency", e.target.value)}
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-2 text-sm font-semibold"
             >
               <option value="INR">INR (₹)</option>
@@ -377,30 +688,44 @@ export default function Settings() {
             </select>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3">
+          <form
+            onSubmit={handleMonthlyBudgetSave}
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-3"
+          >
             <div>
               <p className="text-sm font-semibold text-[#16253B] dark:text-white">
-                Monthly Budget Target (₹)
+                Overall Monthly Spending Budget (₹)
               </p>
               <p className="text-xs text-[#64748B]">
-                Personal reference goal for monthly spending
+                Monitored automatically for monthly warning, reached, and exceeded alerts
               </p>
             </div>
-            <input
-              type="number"
-              min="0"
-              value={prefs.monthlyBudgetGoal}
-              onChange={(e) => updatePref("monthlyBudgetGoal", e.target.value)}
-              className="w-full sm:w-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-2 text-sm font-semibold"
-            />
-          </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={monthlyBudgetInput}
+                onChange={(e) => setMonthlyBudgetInput(e.target.value)}
+                placeholder="10000"
+                className="w-full sm:w-36 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800 px-3 py-2 text-sm font-semibold"
+              />
+              <button
+                type="submit"
+                disabled={!monthlyBudgetInput}
+                className="rounded-xl bg-[#10B981] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#059669] disabled:opacity-45"
+              >
+                Save
+              </button>
+            </div>
+          </form>
 
           <ToggleRow
             icon={Bell}
             label="Expense Reminders"
             description="Daily reminder preference to log cash & UPI transactions"
-            checked={prefs.expenseReminders}
-            onChange={(val) => updatePref("expenseReminders", val)}
+            checked={localPrefs.expenseReminders}
+            onChange={(val) => updateLocalPref("expenseReminders", val)}
           />
         </div>
       </section>

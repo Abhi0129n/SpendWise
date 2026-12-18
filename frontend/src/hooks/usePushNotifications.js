@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-
-const PUSH_PREF_KEY = "spendwise_budget_alerts_enabled";
-const PUSH_SUB_KEY = "spendwise_push_subscription_preview";
+import {
+  getVapidPublicKey,
+  registerPushSubscription,
+  sendTestPushNotification,
+  unregisterPushSubscription,
+  updateNotificationPreferences,
+} from "../services/notificationService";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -21,22 +25,6 @@ function getInitialPermission() {
   return Notification.permission;
 }
 
-function readStoredToggle() {
-  try {
-    return localStorage.getItem(PUSH_PREF_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function saveStoredToggle(enabled) {
-  try {
-    localStorage.setItem(PUSH_PREF_KEY, enabled ? "true" : "false");
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 async function getActiveServiceWorkerRegistration() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
     return null;
@@ -45,7 +33,6 @@ async function getActiveServiceWorkerRegistration() {
   const existing = await navigator.serviceWorker.getRegistration();
   if (existing) return existing;
 
-  // In local dev where VitePWA SW isn't generated yet, register /sw-push.js directly
   try {
     const reg = await navigator.serviceWorker.register("/sw-push.js");
     return reg;
@@ -56,10 +43,13 @@ async function getActiveServiceWorkerRegistration() {
 
 /**
  * Reusable hook for SpendWise Web Push Budget Alerts.
- * Handles permission checks, service worker registration, optional VAPID subscription,
- * and local test alert notifications without exposing private keys or inventing backend APIs.
+ * Integrates browser PushManager + /sw-push.js with the authenticated backend
+ * push subscription & preference APIs (without ever exposing private VAPID keys).
  */
-export function usePushNotifications() {
+export function usePushNotifications({
+  onPreferencesSynced,
+  initialEnabled = false,
+} = {}) {
   const isBrowserSupported =
     typeof window !== "undefined" &&
     "Notification" in window &&
@@ -69,25 +59,42 @@ export function usePushNotifications() {
 
   const [permission, setPermission] = useState(getInitialPermission);
   const [isEnabled, setIsEnabled] = useState(
-    () => readStoredToggle() && getInitialPermission() === "granted"
+    () => Boolean(initialEnabled) && getInitialPermission() === "granted"
   );
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [serverPushConfigured, setServerPushConfigured] = useState(false);
 
-  const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY || "";
+  const envVapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY || "";
 
   useEffect(() => {
-    if (!isBrowserSupported) return;
+    setIsEnabled(Boolean(initialEnabled) && permission === "granted");
+  }, [initialEnabled, permission]);
+
+  useEffect(() => {
+    if (!isBrowserSupported) return undefined;
     let active = true;
+
     const syncState = async () => {
       const currentPerm = Notification.permission;
       if (active) setPermission(currentPerm);
+
+      try {
+        const keyRes = await getVapidPublicKey().catch(() => null);
+        if (active && keyRes) {
+          setServerPushConfigured(Boolean(keyRes.push_configured));
+        }
+      } catch {
+        // Ignore non-fatal key lookup errors
+      }
+
       if (currentPerm !== "granted") {
         if (active) setIsEnabled(false);
         return;
       }
+
       try {
         const reg = await navigator.serviceWorker.getRegistration();
         if (reg && "pushManager" in reg) {
@@ -98,6 +105,7 @@ export function usePushNotifications() {
         // Ignore non-fatal SW inspection errors
       }
     };
+
     syncState();
     return () => {
       active = false;
@@ -120,7 +128,8 @@ export function usePushNotifications() {
       setPermission(result);
 
       if (result !== "granted") {
-        saveStoredToggle(false);
+        await updateNotificationPreferences({ push_enabled: false }).catch(() => null);
+        onPreferencesSynced?.({ push_enabled: false });
         setIsEnabled(false);
         setError(
           result === "denied"
@@ -130,42 +139,55 @@ export function usePushNotifications() {
         return false;
       }
 
-      const registration = await getActiveServiceWorkerRegistration();
-      if (!registration) {
-        saveStoredToggle(true);
-        setIsEnabled(true);
-        setStatusMessage(
-          "Browser permission granted, though Service Worker registration is unavailable in this session."
-        );
-        return true;
+      let publicKey = envVapidKey;
+      let isServerConfigured = Boolean(envVapidKey);
+      try {
+        const serverKeyData = await getVapidPublicKey();
+        if (serverKeyData?.public_key) {
+          publicKey = serverKeyData.public_key;
+        }
+        isServerConfigured = Boolean(serverKeyData?.push_configured && publicKey);
+        setServerPushConfigured(isServerConfigured);
+      } catch {
+        // Keep env fallback if server check fails
       }
 
-      if (isPushManagerSupported && vapidPublicKey) {
+      const registration = await getActiveServiceWorkerRegistration();
+      if (registration && isPushManagerSupported && publicKey) {
         try {
           let sub = await registration.pushManager.getSubscription();
           if (!sub) {
             sub = await registration.pushManager.subscribe({
               userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+              applicationServerKey: urlBase64ToUint8Array(publicKey),
             });
           }
-          localStorage.setItem(PUSH_SUB_KEY, JSON.stringify(sub.toJSON()));
+          const subJson = sub.toJSON();
+          await registerPushSubscription({
+            endpoint: subJson.endpoint,
+            keys: {
+              p256dh: subJson.keys?.p256dh || "",
+              auth: subJson.keys?.auth || "",
+            },
+            user_agent: navigator.userAgent?.slice(0, 250) || null,
+          });
           setSubscriptionActive(true);
           setStatusMessage(
-            "Browser push subscription created locally. Backend push registration & delivery endpoints are not yet configured."
+            "Mobile Web Push subscription registered with SpendWise server. Background & closed-app alerts are active."
           );
         } catch (subErr) {
           setStatusMessage(
-            `Permission granted. Push subscription could not be registered (${subErr?.message || "check VAPID key"}).`
+            `Browser permission granted, but push subscription registration could not complete (${subErr?.message || "check VAPID configuration"}).`
           );
         }
       } else {
         setStatusMessage(
-          "Browser notification permission granted. Server-sent background Web Push requires a backend push subscription & VAPID sender endpoint."
+          "Browser permission granted. Add VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY on the backend to deliver background Web Push when the app is closed."
         );
       }
 
-      saveStoredToggle(true);
+      await updateNotificationPreferences({ push_enabled: true }).catch(() => null);
+      onPreferencesSynced?.({ push_enabled: true });
       setIsEnabled(true);
       return true;
     } catch (err) {
@@ -174,7 +196,12 @@ export function usePushNotifications() {
     } finally {
       setIsBusy(false);
     }
-  }, [isBrowserSupported, isPushManagerSupported, vapidPublicKey]);
+  }, [
+    isBrowserSupported,
+    isPushManagerSupported,
+    envVapidKey,
+    onPreferencesSynced,
+  ]);
 
   const disableAlerts = useCallback(async () => {
     setError("");
@@ -185,20 +212,21 @@ export function usePushNotifications() {
       if (reg && "pushManager" in reg) {
         const sub = await reg.pushManager.getSubscription();
         if (sub) {
+          await unregisterPushSubscription(sub.endpoint).catch(() => null);
           await sub.unsubscribe();
         }
       }
-      localStorage.removeItem(PUSH_SUB_KEY);
+      await updateNotificationPreferences({ push_enabled: false }).catch(() => null);
+      onPreferencesSynced?.({ push_enabled: false });
     } catch {
-      // Ignore cleanup error
+      // Ignore cleanup errors
     } finally {
-      saveStoredToggle(false);
       setSubscriptionActive(false);
       setIsEnabled(false);
       setIsBusy(false);
-      setStatusMessage("Budget alerts disabled on this device.");
+      setStatusMessage("Push notifications disabled on this device.");
     }
-  }, []);
+  }, [onPreferencesSynced]);
 
   const toggleAlerts = useCallback(async () => {
     if (isEnabled) {
@@ -208,7 +236,7 @@ export function usePushNotifications() {
     }
   }, [isEnabled, enableAlerts, disableAlerts]);
 
-  const sendLocalTestAlert = useCallback(async () => {
+  const sendTestAlert = useCallback(async () => {
     setError("");
     setStatusMessage("");
 
@@ -224,9 +252,19 @@ export function usePushNotifications() {
 
     setIsBusy(true);
     try {
+      if (serverPushConfigured && subscriptionActive) {
+        const res = await sendTestPushNotification();
+        if (res?.sent > 0) {
+          setStatusMessage(
+            "End-to-end Web Push test alert sent via SpendWise backend."
+          );
+          return true;
+        }
+      }
+
       const title = "SpendWise – Budget Alert Test";
       const options = {
-        body: "Food & Dining: Sample local alert — Spent ₹5,300 of ₹5,000 budget. Tap to open Budgets.",
+        body: "Food & Dining: Local Service Worker test — Spent ₹5,300 of ₹5,000 budget. Tap to open Budgets.",
         icon: "/spendwise-logo.png",
         badge: "/spendwise-logo.png",
         tag: "spendwise-local-test",
@@ -250,16 +288,23 @@ export function usePushNotifications() {
       }
 
       setStatusMessage(
-        "Local test alert dispatched via browser Service Worker."
+        serverPushConfigured
+          ? "Local Service Worker test alert dispatched."
+          : "Local Service Worker test alert dispatched (configure backend VAPID keys for remote closed-app Web Push)."
       );
       return true;
     } catch (err) {
-      setError(err?.message || "Failed to show local test notification.");
+      setError(err?.message || "Failed to send test notification.");
       return false;
     } finally {
       setIsBusy(false);
     }
-  }, [isBrowserSupported, enableAlerts]);
+  }, [
+    isBrowserSupported,
+    enableAlerts,
+    serverPushConfigured,
+    subscriptionActive,
+  ]);
 
   return {
     isSupported: isBrowserSupported,
@@ -268,12 +313,12 @@ export function usePushNotifications() {
     isEnabled,
     isBusy,
     subscriptionActive,
-    hasVapidKey: Boolean(vapidPublicKey),
+    hasVapidKey: serverPushConfigured || Boolean(envVapidKey),
     error,
     statusMessage,
     enableAlerts,
     disableAlerts,
     toggleAlerts,
-    sendLocalTestAlert,
+    sendLocalTestAlert: sendTestAlert,
   };
 }

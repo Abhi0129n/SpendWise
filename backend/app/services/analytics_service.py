@@ -5,16 +5,18 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
+from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
-from app.schemas.budget import BudgetCreate, BudgetResponse
+from app.schemas.budget import BudgetCreate, BudgetResponse, BudgetUpdate
 from app.schemas.dashboard import CategoryBreakdownItem, DashboardSummaryResponse
 from app.schemas.transaction import TransactionResponse
 from app.services.category_service import get_accessible_category
+from app.services.notification_service import evaluate_budget_alerts
 
 TWO_PLACES = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -138,7 +140,89 @@ def create_budget(
     db.commit()
     db.refresh(budget)
 
+    evaluate_budget_alerts(
+        db,
+        user_id,
+        target_dates=[max(date.today(), budget.start_date)],
+        budget_ids=[budget.id],
+    )
+
     return _build_budget_response(db, budget, category_name=category.name)
+
+
+def update_budget(
+    db: Session,
+    user_id: int,
+    budget_id: int,
+    payload: BudgetUpdate,
+) -> BudgetResponse:
+    """Update an existing budget's amount, period, dates, or alert threshold."""
+    budget = (
+        db.query(Budget)
+        .options(joinedload(Budget.category))
+        .filter(Budget.id == budget_id, Budget.user_id == user_id)
+        .first()
+    )
+    if budget is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Budget not found",
+        )
+
+    fields_set = payload.model_fields_set
+    effective_start = (
+        payload.start_date
+        if "start_date" in fields_set and payload.start_date is not None
+        else budget.start_date
+    )
+    effective_end = payload.end_date if "end_date" in fields_set else budget.end_date
+    if effective_end is not None and effective_end < effective_start:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="end_date must be greater than or equal to start_date",
+        )
+
+    if "amount" in fields_set and payload.amount is not None:
+        budget.amount = payload.amount.quantize(TWO_PLACES)
+    if "period" in fields_set and payload.period is not None:
+        budget.period = payload.period
+    if "start_date" in fields_set and payload.start_date is not None:
+        budget.start_date = payload.start_date
+    if "end_date" in fields_set:
+        budget.end_date = payload.end_date
+    if "alert_threshold" in fields_set and payload.alert_threshold is not None:
+        budget.alert_threshold = payload.alert_threshold.quantize(TWO_PLACES)
+    if "is_active" in fields_set and payload.is_active is not None:
+        budget.is_active = payload.is_active
+
+    db.commit()
+    db.refresh(budget)
+
+    if budget.is_active:
+        evaluate_budget_alerts(
+            db,
+            user_id,
+            target_dates=[max(date.today(), budget.start_date)],
+            budget_ids=[budget.id],
+        )
+
+    return _build_budget_response(db, budget)
+
+
+def delete_budget(db: Session, user_id: int, budget_id: int) -> None:
+    """Delete a spending budget owned by user_id."""
+    budget = (
+        db.query(Budget)
+        .filter(Budget.id == budget_id, Budget.user_id == user_id)
+        .first()
+    )
+    if budget is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Budget not found",
+        )
+    db.delete(budget)
+    db.commit()
 
 
 def list_active_budgets(db: Session, user_id: int) -> list[BudgetResponse]:

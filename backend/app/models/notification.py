@@ -25,6 +25,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.budget import Budget
+    from app.models.notification_alert import NotificationDetail
     from app.models.user import User
 
 
@@ -69,3 +70,6 @@ class Notification(Base):
 
     user: Mapped["User"] = relationship(back_populates="notifications")
     budget: Mapped[Optional["Budget"]] = relationship(back_populates="notifications")
+    detail: Mapped[Optional["NotificationDetail"]] = relationship(
+        back_populates="notification", uselist=False, cascade="all, delete-orphan"
+    )
