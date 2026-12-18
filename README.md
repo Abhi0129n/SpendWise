@@ -153,3 +153,10 @@ ORM and JWT testing finished
 -Tamil Frontend & Integration (Phases 4–5): Your friend built the complete React + Vite + Tailwind UI (Login, Register, Dashboard with Recharts, Transactions, Budgets, and the AI Insights layout), connected it to your live FastAPI endpoints with real Supabase data, and organized the modular ml/, docs/, and tests/ repository structure.
 
 -What Remains (Phases 6–15): With the core web application finished and working end-to-end, your remaining work shifts directly to your AI/ML specialization—training, evaluating, and integrating the Expense Categorisation, Anomaly Detection, Expenditure Forecasting, and SHAP Explainability modules before final deployment.
+
+
+
+
+18 th december 2026 
+
+vapid pubic and private key set for notification pushing 
