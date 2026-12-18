@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Calendar, ChevronRight } from "lucide-react";
-import BudgetProgress from "../components/budgets/BudgetProgress";
+import { Calendar } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
 import ErrorMessage from "../components/common/ErrorMessage";
 import FlowBadge from "../components/common/FlowBadge";
@@ -11,7 +9,6 @@ import MonthlyExpenseChart from "../components/dashboard/MonthlyExpenseChart";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
 import { useAuth } from "../hooks/useAuth";
 import { extractApiError } from "../services/api";
-import { getBudgets } from "../services/budgetService";
 import { getDashboardSummary } from "../services/dashboardService";
 import { getCategories } from "../services/transactionService";
 import {
@@ -53,7 +50,6 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [month, setMonth] = useState(() => getCurrentMonthISO());
   const [summary, setSummary] = useState(null);
-  const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,13 +61,11 @@ export default function Dashboard() {
     setIsLoading(true);
     setError("");
     try {
-      const [summaryData, budgetData, categoryData] = await Promise.all([
+      const [summaryData, categoryData] = await Promise.all([
         getDashboardSummary(month),
-        getBudgets().catch(() => []),
         getCategories().catch(() => []),
       ]);
       setSummary(summaryData);
-      setBudgets(Array.isArray(budgetData) ? budgetData : []);
       setCategories(Array.isArray(categoryData) ? categoryData : []);
     } catch (err) {
       setError(
@@ -259,52 +253,11 @@ export default function Dashboard() {
             />
           </div>
 
-          {/* Recent Transactions (latest 2) & Budget Overview */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <RecentTransactions
-              transactions={summary.recent_transactions ?? []}
-              categoriesById={categoriesById}
-            />
-
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131C31] p-5 shadow-xs">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-[#16253B] dark:text-white">
-                    Budget Overview
-                  </h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400">
-                    Active category spending limits
-                  </p>
-                </div>
-                <Link
-                  to="/budgets"
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#10B981]/12 px-3 py-1.5 text-xs font-bold text-[#059669] dark:text-[#34D399] hover:bg-[#10B981]/20 transition-colors"
-                >
-                  Manage
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-
-              {budgets.length === 0 ? (
-                <div className="flex h-36 items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F5F7FA] dark:bg-slate-800/40 text-center px-4">
-                  <p className="text-sm text-[#64748B] dark:text-slate-400">
-                    No active budgets yet. Create one in the Budget section.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {budgets.slice(0, 3).map((budget) => (
-                    <BudgetProgress
-                      key={budget.id}
-                      budget={budget}
-                      category={categoriesById[budget.category_id]}
-                      compact
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Recent Transactions */}
+          <RecentTransactions
+            transactions={summary.recent_transactions ?? []}
+            categoriesById={categoriesById}
+          />
         </>
       ) : !error ? (
         <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131C31] p-10 text-center">

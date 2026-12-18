@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import BudgetForm from "../components/budgets/BudgetForm";
 import BudgetProgress from "../components/budgets/BudgetProgress";
-import BudgetAlertsCard from "../components/common/BudgetAlertsCard";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -20,13 +19,16 @@ import { formatCurrency } from "../utils/currencyFormatter";
 import { getCurrentMonthISO } from "../utils/dateFormatter";
 
 function CircularBudgetRing({ percentage }) {
-  const clamped = Math.max(0, Math.min(Number(percentage) || 0, 100));
+  const safePct = Number.isFinite(Number(percentage))
+    ? Math.max(0, Number(percentage))
+    : 0;
+  const clamped = Math.min(safePct, 100);
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
 
   const strokeColor =
-    percentage >= 100 ? "#E53935" : percentage >= 80 ? "#F2B51D" : "#10B981";
+    safePct >= 100 ? "#E53935" : safePct >= 80 ? "#F2B51D" : "#10B981";
 
   return (
     <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
@@ -54,7 +56,7 @@ function CircularBudgetRing({ percentage }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
         <span className="text-xl font-extrabold leading-none">
-          {Number(percentage || 0).toFixed(0)}%
+          {safePct.toFixed(0)}%
         </span>
         <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-white/80">
           Used
@@ -151,9 +153,20 @@ export default function Budgets() {
     return { allocated, spent, remaining, percentage };
   }, [filteredBudgets]);
 
-  const overallMonthlyLimit = Number(preferences?.monthly_budget_amount || 0);
+  const rawOverallLimit = Number(preferences?.monthly_budget_amount);
+  const overallMonthlyLimit =
+    Number.isFinite(rawOverallLimit) && rawOverallLimit > 0 ? rawOverallLimit : 0;
+  const safeMonthlyExpense =
+    Number.isFinite(Number(monthlyExpense)) && Number(monthlyExpense) > 0
+      ? Number(monthlyExpense)
+      : 0;
   const overallMonthlyPct =
-    overallMonthlyLimit > 0 ? (monthlyExpense / overallMonthlyLimit) * 100 : 0;
+    overallMonthlyLimit > 0 ? (safeMonthlyExpense / overallMonthlyLimit) * 100 : 0;
+  const overallClampedWidth = Math.min(100, Math.max(0, overallMonthlyPct));
+  const rawWarnThreshold = Number(preferences?.warning_threshold ?? 80);
+  const overallWarningThreshold = Number.isFinite(rawWarnThreshold)
+    ? Math.min(99, Math.max(1, rawWarnThreshold))
+    : 80;
 
   const handleSaveBudget = async (payload) => {
     setIsSubmitting(true);
@@ -362,33 +375,40 @@ export default function Budgets() {
         </div>
 
         {overallMonthlyLimit > 0 ? (
-          <div className="space-y-2 pt-1">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F5F7FA] dark:bg-slate-800">
+          <div className="space-y-2 pt-1 min-w-0">
+            <div
+              role="progressbar"
+              aria-label="Overall monthly spending budget progress"
+              aria-valuenow={Math.round(overallMonthlyPct)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-3 w-full overflow-hidden rounded-full bg-[#F5F7FA] dark:bg-slate-800"
+            >
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
-                  width: `${Math.min(100, Math.max(0, overallMonthlyPct))}%`,
+                  width: `${overallClampedWidth}%`,
                   backgroundColor:
                     overallMonthlyPct >= 100
                       ? "#E53935"
-                      : overallMonthlyPct >= Number(preferences?.warning_threshold ?? 80)
+                      : overallMonthlyPct >= overallWarningThreshold
                       ? "#F2B51D"
                       : "#10B981",
                 }}
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between text-xs font-semibold">
-              <span className="text-[#64748B]">
-                Spent {formatCurrency(monthlyExpense)} of{" "}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+              <span className="text-[#64748B] dark:text-slate-400">
+                Spent {formatCurrency(safeMonthlyExpense)} of{" "}
                 {formatCurrency(overallMonthlyLimit)}
               </span>
               <span
                 className={
                   overallMonthlyPct >= 100
-                    ? "text-[#E53935]"
-                    : overallMonthlyPct >= Number(preferences?.warning_threshold ?? 80)
-                    ? "text-[#b58308] dark:text-amber-300"
-                    : "text-[#10B981]"
+                    ? "text-[#E53935] font-bold"
+                    : overallMonthlyPct >= overallWarningThreshold
+                    ? "text-[#b58308] dark:text-amber-300 font-bold"
+                    : "text-[#10B981] font-bold"
                 }
               >
                 {overallMonthlyPct.toFixed(0)}% used
@@ -397,10 +417,6 @@ export default function Budgets() {
           </div>
         ) : null}
       </section>
-
-      {filteredBudgets.length > 0 || !isLoading ? (
-        <BudgetAlertsCard compact />
-      ) : null}
 
       <ErrorMessage message={listError} onRetry={loadData} />
 

@@ -216,3 +216,178 @@ def test_chat_executes_anomalies_and_categorize_tools_with_429_fallback(monkeypa
     finally:
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=test_engine)
+
+
+def test_chat_add_transaction_auto_predicts_category_triggers_budget_and_persists(
+    monkeypatch,
+):
+    """AI chat add_transaction tool saves DB records, predicts missing categories, and triggers budget alerts."""
+    from datetime import date
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
+    captured_tool_messages: list[dict] = []
+    step = {"count": 0}
+    today_iso = date.today().isoformat()
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            step["count"] += 1
+            request = httpx.Request("POST", url)
+
+            if step["count"] == 1:
+                return httpx.Response(
+                    200,
+                    json={
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": "",
+                                    "tool_calls": [
+                                        {
+                                            "id": "call_add_1",
+                                            "type": "function",
+                                            "function": {
+                                                "name": "add_transaction",
+                                                "arguments": '{"amount": 250, "description": "Swiggy lunch"}',
+                                            },
+                                        }
+                                    ],
+                                }
+                            }
+                        ]
+                    },
+                    request=request,
+                )
+
+            for msg in json["messages"]:
+                if msg.get("role") == "tool":
+                    captured_tool_messages.append(msg)
+
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": f"Added ₹250 expense for Swiggy lunch under Food & Dining on {today_iso}.",
+                            }
+                        }
+                    ]
+                },
+                request=request,
+            )
+
+    monkeypatch.setattr(chat_service.httpx, "AsyncClient", FakeAsyncClient)
+
+    Base.metadata.create_all(bind=test_engine)
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            headers_other = _register_headers(client, "otherowner@example.com")
+            client.post(
+                "/api/categories",
+                headers=headers_other,
+                json={"name": "SecretOtherFood", "type": "expense"},
+            )
+
+            headers = _register_headers(client, "chattx@example.com")
+            food_id = _category_id(client, headers, "Food & Dining")
+
+            # Create a ₹200 Food & Dining budget starting on the 1st of this month so ₹250 crosses 100%
+            month_start = date.today().replace(day=1).isoformat()
+            budget_resp = client.post(
+                "/api/budgets",
+                headers=headers,
+                json={
+                    "category_id": food_id,
+                    "amount": "200.00",
+                    "period": "monthly",
+                    "start_date": month_start,
+                    "alert_threshold": 80,
+                },
+            )
+            assert budget_resp.status_code == 201, budget_resp.text
+
+            resp = client.post(
+                "/api/chat",
+                headers=headers,
+                json={"message": "Spent 250 on Swiggy lunch"},
+            )
+            assert resp.status_code == 200, resp.text
+            data = resp.json()
+
+            assert "add_transaction" in data["tools_used"]
+            assert "250" in data["reply"]
+
+            assert len(captured_tool_messages) == 1
+            tool_payload = json.loads(captured_tool_messages[0]["content"])
+            assert tool_payload["id"] > 0
+            assert tool_payload["amount"] == 250.0
+            assert tool_payload["description"] == "Swiggy lunch"
+            assert tool_payload["category"] == "Food & Dining"
+            assert tool_payload["transaction_type"] == "expense"
+            assert tool_payload["transaction_date"] == today_iso
+            assert tool_payload["budget_alert_triggered"] is True
+
+            # Verify persisted in DB for the authenticated user (and NOT for the other user)
+            tx_list = client.get("/api/transactions", headers=headers).json()
+            assert len(tx_list) == 1
+            assert tx_list[0]["description"] == "Swiggy lunch"
+            assert float(tx_list[0]["amount"]) == 250.0
+            assert tx_list[0]["category_id"] == food_id
+
+            other_tx_list = client.get("/api/transactions", headers=headers_other).json()
+            assert other_tx_list == []
+
+            # Verify direct tool validation guards (invalid amount, empty description, cross-user category isolation)
+            db_gen = override_get_db()
+            db = next(db_gen)
+            try:
+                from app.models.user import User
+
+                main_user = db.query(User).filter(User.email == "chattx@example.com").first()
+                assert main_user is not None
+
+                bad_amt = chat_service._execute_tool(
+                    "add_transaction",
+                    '{"amount": 0, "description": "Free coffee"}',
+                    db=db,
+                    user_id=main_user.id,
+                )
+                assert "error" in bad_amt
+
+                bad_desc = chat_service._execute_tool(
+                    "add_transaction",
+                    '{"amount": 100, "description": "   "}',
+                    db=db,
+                    user_id=main_user.id,
+                )
+                assert "error" in bad_desc
+
+                isolated_res = chat_service._execute_tool(
+                    "add_transaction",
+                    '{"amount": 50000, "description": "Monthly salary", "transaction_type": "income", "category": "SecretOtherFood"}',
+                    db=db,
+                    user_id=main_user.id,
+                )
+                assert "error" not in isolated_res
+                assert isolated_res["transaction_type"] == "income"
+                assert isolated_res["category"] != "SecretOtherFood"
+                assert isolated_res["category"] == "Salary"
+                assert isolated_res["budget_alert_triggered"] is False
+            finally:
+                db_gen.close()
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(bind=test_engine)

@@ -16,6 +16,7 @@ export default function AppLayout() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const isInsightsPage = location.pathname === "/insights";
   const { animationClass, swipeHandlers } = useSwipeNavigation({
     disabled: quickAddOpen,
   });
@@ -80,7 +81,9 @@ export default function AppLayout() {
           <NotificationToastContainer />
           <main
             {...swipeHandlers}
-            className="flex-1 overflow-x-hidden px-3.5 pt-4 pb-40 sm:px-6 sm:pt-6 lg:px-8 lg:pb-12 touch-pan-y"
+            className={`flex-1 overflow-x-hidden px-3.5 pt-4 sm:px-6 sm:pt-6 lg:px-8 touch-pan-y ${
+              isInsightsPage ? "pb-20 lg:pb-6" : "pb-36 lg:pb-12"
+            }`}
           >
             <div key={location.pathname} className={`mx-auto max-w-6xl ${animationClass}`}>
               <Outlet />
@@ -88,13 +91,15 @@ export default function AppLayout() {
           </main>
         </div>
 
-        <FloatingAddButton
-          onClick={() => {
-            setSharedQuickText("");
-            setSharedSource("quick_entry");
-            setQuickAddOpen(true);
-          }}
-        />
+        {!isInsightsPage ? (
+          <FloatingAddButton
+            onClick={() => {
+              setSharedQuickText("");
+              setSharedSource("quick_entry");
+              setQuickAddOpen(true);
+            }}
+          />
+        ) : null}
         <BottomNav />
 
         <QuickAddTransactionModal

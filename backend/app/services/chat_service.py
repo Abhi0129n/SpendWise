@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import logging
 import os
@@ -13,10 +14,17 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.transaction import Transaction
+from app.models.user import User
 from app.schemas.chat import ChatHistoryMessage, ChatResponse
 from app.services.analytics_service import get_dashboard_summary
 from app.services.anomaly_service import detect_spending_anomalies
+from app.services.category_service import (
+    get_accessible_category,
+    list_categories_for_user,
+)
 from app.services.ml_service import predict_category
+from app.services.notification_service import evaluate_budget_alerts
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +38,25 @@ SYSTEM_PROMPT = (
     "You are SpendWise AI Expense Analyser, a concise, friendly personal finance "
     "assistant for Indian users. Always use Indian Rupees (₹) when referencing "
     "money. NEVER invent or guess numbers—always call the provided tools to read "
-    "the user's real database summary, detect spending anomalies, or test automatic "
-    "categorisation. Keep responses clear, actionable, and concise, highlighting "
-    "abnormal spending, top categories, and practical savings tips grounded solely "
-    "in tool outputs."
+    "the user's real database summary, detect spending anomalies, test automatic "
+    "categorisation, or log transactions. Keep responses clear, actionable, and "
+    "concise, highlighting abnormal spending, top categories, and practical savings "
+    "tips grounded solely in tool outputs.\n\n"
+    "Transaction logging rules:\n"
+    "- Recognize natural-language transaction logging requests such as 'Spent 250 on "
+    "Swiggy lunch', 'I spent ₹120 on coffee', 'Received 50000 salary', 'Add 800 for "
+    "petrol yesterday', or 'Log 1500 for groceries'.\n"
+    "- When the user clearly asks to record a transaction, extract the amount, "
+    "description, transaction_type ('expense' or 'income'), optional category, and "
+    "transaction_date (YYYY-MM-DD, resolving relative dates like 'yesterday' using "
+    "today's date) and immediately call the add_transaction tool. Do NOT merely "
+    "explain how to add it manually.\n"
+    "- Never claim a transaction was saved unless the add_transaction tool succeeds "
+    "without an error. If essential information (such as amount or description) is "
+    "missing or ambiguous, ask one short clarifying question.\n"
+    "- After add_transaction succeeds, confirm clearly with the exact saved amount "
+    "using ₹, description, category, transaction type, and date (and note if a "
+    "budget alert was triggered)."
 )
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -102,6 +125,44 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "add_transaction",
+            "description": (
+                "Record a new expense or income transaction in the authenticated user's "
+                "SpendWise ledger, auto-predicting the category if omitted or invalid, "
+                "and checking budget alert thresholds."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "description": "Positive transaction amount (must be greater than 0).",
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Transaction description, e.g. 'Swiggy lunch' or 'Monthly salary'.",
+                    },
+                    "transaction_type": {
+                        "type": "string",
+                        "enum": ["expense", "income"],
+                        "description": "Transaction type ('expense' or 'income'). Defaults to 'expense'.",
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Optional category name. If omitted or invalid, predicted automatically.",
+                    },
+                    "transaction_date": {
+                        "type": "string",
+                        "description": "Optional transaction date formatted as YYYY-MM-DD (defaults to today).",
+                    },
+                },
+                "required": ["amount", "description"],
+            },
+        },
+    },
 ]
 
 
@@ -119,6 +180,118 @@ def _strip_reasoning_tags(text: str) -> str:
     return cleaned or text.strip()
 
 
+def _execute_add_transaction(
+    db: Session,
+    user_id: int,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    """Validate inputs, resolve a user-scoped category, save the transaction, and evaluate alerts."""
+    raw_amount = args.get("amount")
+    if raw_amount is None or isinstance(raw_amount, bool):
+        return {"error": "Amount must be greater than zero."}
+    try:
+        amount_dec = Decimal(str(raw_amount)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, ValueError):
+        return {"error": "Amount must be a valid positive number."}
+    if not amount_dec.is_finite() or amount_dec <= Decimal("0"):
+        return {"error": "Amount must be greater than zero."}
+
+    description = str(args.get("description") or "").strip()
+    if not description:
+        return {"error": "Description cannot be empty."}
+    description = description[:255]
+
+    raw_type = args.get("transaction_type")
+    if raw_type is None or str(raw_type).strip() == "":
+        tx_type = "expense"
+    else:
+        normalized_type = str(raw_type).strip().lower()
+        if normalized_type not in ("expense", "income"):
+            return {"error": "transaction_type must be 'expense' or 'income'."}
+        tx_type = normalized_type
+
+    raw_date = args.get("transaction_date")
+    if raw_date is None or str(raw_date).strip() == "":
+        tx_date = date.today()
+    else:
+        try:
+            tx_date = date.fromisoformat(str(raw_date).strip())
+        except ValueError:
+            return {"error": "transaction_date must be formatted as YYYY-MM-DD."}
+
+    accessible_categories = list_categories_for_user(
+        db, user_id=user_id, category_type=tx_type
+    )
+    by_lower_name = {
+        cat.name.strip().lower(): cat for cat in accessible_categories
+    }
+
+    requested_category = str(args.get("category") or "").strip()
+    selected_category = (
+        by_lower_name.get(requested_category.lower()) if requested_category else None
+    )
+
+    if selected_category is None:
+        prediction = predict_category(
+            description=description, transaction_type=tx_type
+        )
+        predicted_key = str(prediction.predicted_category or "").strip().lower()
+        selected_category = by_lower_name.get(predicted_key)
+
+    if selected_category is None:
+        fallback_name = "other expense" if tx_type == "expense" else "other income"
+        selected_category = by_lower_name.get(fallback_name) or (
+            accessible_categories[0] if accessible_categories else None
+        )
+
+    if selected_category is not None:
+        selected_category = get_accessible_category(
+            db,
+            category_id=selected_category.id,
+            user_id=user_id,
+            expected_type=tx_type,
+        )
+
+    user = db.query(User).filter(User.id == user_id).first()
+    currency = (user.currency or "INR").upper() if user else "INR"
+
+    transaction = Transaction(
+        user_id=user_id,
+        category_id=selected_category.id if selected_category else None,
+        type=tx_type,
+        amount=amount_dec,
+        currency=currency,
+        description=description,
+        notes=None,
+        transaction_date=tx_date,
+    )
+    db.add(transaction)
+    db.commit()
+    db.refresh(transaction)
+
+    alerts = (
+        evaluate_budget_alerts(db, user_id, target_dates=[transaction.transaction_date])
+        if tx_type == "expense"
+        else []
+    )
+
+    return {
+        "id": transaction.id,
+        "amount": float(transaction.amount),
+        "description": transaction.description,
+        "category": (
+            selected_category.name
+            if selected_category is not None
+            else ("Other Expense" if tx_type == "expense" else "Other Income")
+        ),
+        "transaction_type": transaction.type,
+        "transaction_date": transaction.transaction_date.isoformat(),
+        "budget_alert_triggered": bool(alerts),
+    }
+
+
 def _execute_tool(
     tool_name: str,
     raw_arguments: str,
@@ -126,7 +299,7 @@ def _execute_tool(
     db: Session,
     user_id: int,
 ) -> dict[str, Any]:
-    """Execute one of the 3 backend tools against the authenticated user's scope."""
+    """Execute one of the 4 backend tools against the authenticated user's scope."""
     try:
         args = json.loads(raw_arguments) if raw_arguments else {}
         if not isinstance(args, dict):
@@ -167,6 +340,9 @@ def _execute_tool(
             ],
             "recent_transaction_count": len(summary.recent_transactions),
         }
+
+    if tool_name == "add_transaction":
+        return _execute_add_transaction(db=db, user_id=user_id, args=args)
 
     return {"error": f"Unknown tool '{tool_name}'"}
 
@@ -301,7 +477,11 @@ async def generate_chat_reply(
                         db=db,
                         user_id=user_id,
                     )
-                    if tool_name and tool_name not in tools_used:
+                    if (
+                        tool_name
+                        and tool_name not in tools_used
+                        and not (tool_name == "add_transaction" and "error" in tool_result)
+                    ):
                         tools_used.append(tool_name)
 
                     messages.append(
