@@ -7,6 +7,7 @@ from app.services.analytics_service import (
     list_active_budgets,
     update_budget,
 )
+from app.services.anomaly_service import detect_spending_anomalies
 from app.services.category_service import (
     create_user_category,
     delete_user_category,
@@ -14,9 +15,11 @@ from app.services.category_service import (
     list_categories_for_user,
     seed_default_categories,
 )
+from app.services.chat_service import generate_chat_reply
 from app.services.ml_service import (
     categorize_transaction,
     get_categorizer_model,
+    predict_category,
 )
 from app.services.notification_service import (
     clear_all_notifications,
@@ -56,7 +59,10 @@ __all__ = [
     "list_active_budgets",
     "get_dashboard_summary",
     "categorize_transaction",
+    "predict_category",
     "get_categorizer_model",
+    "detect_spending_anomalies",
+    "generate_chat_reply",
     "evaluate_budget_alerts",
     "get_or_create_preferences",
     "update_preferences",

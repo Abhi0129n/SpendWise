@@ -248,3 +248,18 @@ def categorize_transaction(
         top_3=top_3,
         needs_review=needs_review,
     )
+
+
+def predict_category(
+    description: str,
+    transaction_type: Optional[Literal["expense", "income"]] = None,
+    model_path: Optional[Path] = None,
+    metadata_path: Optional[Path] = None,
+) -> CategorizeResponse:
+    """Alias for categorize_transaction for external callers and AI tool handlers."""
+    return categorize_transaction(
+        description=description,
+        transaction_type=transaction_type,
+        model_path=model_path,
+        metadata_path=metadata_path,
+    )

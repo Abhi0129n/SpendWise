@@ -3,8 +3,11 @@
 from app.schemas.auth import TokenResponse, UserLogin, UserRegister
 from app.schemas.budget import BudgetCreate, BudgetResponse, BudgetUpdate
 from app.schemas.category import CategoryCreate, CategoryResponse
+from app.schemas.chat import ChatHistoryMessage, ChatRequest, ChatResponse
 from app.schemas.dashboard import CategoryBreakdownItem, DashboardSummaryResponse
 from app.schemas.ml import (
+    AnomaliesResponse,
+    AnomalyItem,
     CategorizeRequest,
     CategorizeResponse,
     CategoryPredictionItem,
@@ -50,4 +53,9 @@ __all__ = [
     "CategorizeRequest",
     "CategoryPredictionItem",
     "CategorizeResponse",
+    "AnomalyItem",
+    "AnomaliesResponse",
+    "ChatHistoryMessage",
+    "ChatRequest",
+    "ChatResponse",
 ]

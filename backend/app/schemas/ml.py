@@ -1,5 +1,6 @@
-"""Pydantic schemas for ML transaction categorisation endpoints."""
+"""Pydantic schemas for ML transaction categorisation and anomaly detection."""
 
+from datetime import date
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
@@ -45,3 +46,29 @@ class CategorizeResponse(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
     top_3: list[CategoryPredictionItem]
     needs_review: bool
+
+
+class AnomalyItem(BaseModel):
+    """Single flagged unusual expense transaction with explanation and severity."""
+
+    transaction_id: int
+    description: Optional[str] = None
+    category_name: str
+    amount: float
+    currency: str = "INR"
+    transaction_date: date
+    severity: Literal["high", "medium"]
+    anomaly_score: float = Field(..., ge=0.0, le=1.0)
+    reason: str
+    detection_method: Literal["statistical", "isolation_forest", "both"]
+
+
+class AnomaliesResponse(BaseModel):
+    """Response payload for GET /api/ml/anomalies."""
+
+    month: Optional[str] = None
+    total_analyzed: int
+    anomaly_count: int
+    has_enough_data: bool
+    message: str
+    anomalies: list[AnomalyItem]

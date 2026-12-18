@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     VAPID_PRIVATE_KEY: str = ""
     VAPID_CLAIMS_EMAIL: str = "mailto:admin@spendwise.local"
 
+    # Groq AI Expense Analyser Chat
+    GROQ_API_KEY: str = ""
+
     model_config = SettingsConfigDict(
         env_file=(".env", str(BACKEND_DIR / ".env")),
         env_file_encoding="utf-8",
